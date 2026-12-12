@@ -13,9 +13,31 @@ MissionControl.Domain.Tests (xUnit) ──▶ MissionControl.Domain (.NET 10)
 ```
 
 [SimulationState](../src/MissionControl.Domain/SimulationState.cs) is an immutable
-value. Its only field of interest today is elapsed whole seconds. A checked increment
-prevents wraparound. The library has no package dependencies, wall clock, background
-loop or external I/O. Tests exercise it directly.
+value containing elapsed seconds, requests still waiting and completions in the last
+second. The library has no package dependencies, wall clock, background loop or
+external I/O. Tests exercise it directly.
+
+## Why recovery takes time
+
+Each call to `AdvanceOneSecond(arrivals, capacity)` admits new requests before processing
+the queue. Capacity is the maximum number of requests that can finish in this second.
+Unused capacity expires. The parameterless call supplies zero for both inputs.
+
+| Second | Arrivals | Capacity | Completed | Waiting at end |
+|---|---|---|---|---|
+| 1 | 100 | 60 | 60 | 40 |
+| 2 | 100 | 60 | 60 | 80 |
+| 3 | 100 | 140 | 140 | 40 |
+| 4 | 100 | 140 | 140 | 0 |
+
+At 140 requests per second, 40 slots per second are available to reduce the backlog.
+Restoring capacity to 100 instead would leave 80 waiting at the end of each second.
+The [tests](../tests/MissionControl.Domain.Tests/SimulationStateTests.cs) replay the
+first sequence and check that every request is accounted for at each step.
+
+This model counts requests in a single queue. It has no timeouts, drops or queue limit.
+It does not track individual wait times. Negative inputs are rejected. If the total
+before processing exceeds a signed 64-bit counter, the step throws an overflow exception.
 
 ## Planned boundaries
 
@@ -25,7 +47,7 @@ work and do not imply extra projects in the current solution.
 
 | Component | Owns | Interaction |
 |---|---|---|
-| Infrastructure simulation | Capacity, waiting work and completions | Accept demand for an interval and report outcomes. |
+| Infrastructure simulation | Service topology and dependencies | Route arrivals across multiple queues. |
 | Finance | Balances and revenue | Count a lost order once even when several requests failed. |
 | Staffing | Coverage and assignments | Report who can handle a task on the current shift. |
 | Application host | Command order and pacing | Supply step inputs and publish read-only results. |
