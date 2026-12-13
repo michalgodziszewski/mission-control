@@ -16,6 +16,12 @@ Incoming, capacity and completed describe one second of traffic in req/s.
 **Queue depth** counts the requests still waiting at the end of that second.
 A screen reader can read the same values in **Queue history**, one row per second.
 
+Select a row in **Incident log** to inspect that second. The chart marker,
+rates and queue update together. Each amber segment on the incoming link
+represents ten waiting requests in this incident. The other moving lights
+show direction. Use the numbers below the map for exact rates. The clock
+beside the incident title stays at the latest simulated second.
+
 ## Make your call
 
 Traffic stays at 100 req/s. Predict the number waiting at seconds three and
@@ -25,6 +31,20 @@ four for **both** actions before you open either result.
 2. Compare the last two points on the chart with your prediction.
 3. Select **Try again**. Check that the history ends at second two with 80
    waiting. Choose the other action.
+
+After a decision, **Replay** steps through the recorded seconds. **Stop**
+holds the current reading. Selecting a log entry stops playback too.
+No extra requests reach the host during review.
+
+Finish both rates in the same page to reveal the comparison. The solid
+line shows the current attempt. The dashed line shows the other attempt
+from the decision point onward. **Try again** keeps both results in memory.
+Reloading clears them. A failed request never counts as a completed run.
+
+Before reading the debrief, explain why the same number of arrivals can
+produce different final queues. Use the completed counts to check your answer.
+A constant queue depth tells you how many requests are waiting. It cannot
+tell you whether the same people are still waiting.
 
 <details>
 <summary>Debrief · Match demand</summary>

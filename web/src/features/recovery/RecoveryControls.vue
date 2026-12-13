@@ -8,17 +8,19 @@ import {
   Layers3,
   RotateCcw,
   TriangleAlert,
+  Trophy,
+  GitCompareArrows,
   Zap,
 } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import type { Capacity, RecoveryError } from "@/core/recovery";
-import ServerRack from "./ServerRack.vue";
 
-const { busy, error, hasSamples, clear, outcome } = defineProps<{
+const { busy, error, hasSamples, clear, compared, outcome } = defineProps<{
   busy: boolean;
   error: RecoveryError | null;
   hasSamples: boolean;
   clear: boolean;
+  compared: boolean;
   outcome: string | null;
 }>();
 const emit = defineEmits<{
@@ -60,7 +62,6 @@ defineExpose({ focusFirstAction });
     :aria-label="t('recovery.controls')"
     :aria-busy="busy"
   >
-    <ServerRack :clear="clear" />
     <div class="controls">
       <div v-if="showRetry">
         <div v-if="error" role="alert">
@@ -87,6 +88,13 @@ defineExpose({ focusFirstAction });
         </div>
         <h2>{{ outcome }}</h2>
         <p>{{ explanation }}</p>
+        <div class="challenge">
+          <Trophy v-if="compared" :size="18" /><GitCompareArrows
+            v-else
+            :size="18"
+          />
+          {{ compared ? t("dashboard.compare") : t("dashboard.another") }}
+        </div>
         <button
           type="button"
           class="retry"
@@ -125,19 +133,10 @@ defineExpose({ focusFirstAction });
 
 <style scoped>
 .decision {
+  display: grid;
+  align-content: center;
   background: linear-gradient(145deg, #142130, #101722 55%);
   position: relative;
-}
-
-.rack {
-  display: block;
-  position: absolute;
-  width: 138px;
-  right: -24px;
-  top: 1px;
-  mask-image: linear-gradient(to right, transparent, #000 28%);
-  pointer-events: none;
-  flex-shrink: 0;
 }
 
 .controls {
@@ -247,41 +246,29 @@ defineExpose({ focusFirstAction });
 }
 
 @media (width >= 661px) {
-  .decision {
-    position: static;
-    display: flex;
-    align-items: center;
-  }
-
-  .rack {
-    position: static;
-    width: 42%;
-    mask-image: none;
-  }
-
   .controls {
-    padding: 20px;
-    flex: 1;
+    padding: 24px;
   }
 
   .controls h2 {
-    font-size: 26px;
-    margin: 9px 0 7px;
+    font-size: 25px;
     letter-spacing: -1px;
+    margin: 9px 0;
   }
 
   .controls p {
-    margin-bottom: 20px;
     font-size: 15px;
+    margin-bottom: 18px;
   }
 
   .choice,
   .retry {
-    min-height: 66px;
+    min-height: 62px;
+    padding: 0 14px;
   }
 
   .choice + .choice {
-    margin-top: 11px;
+    margin-top: 12px;
   }
 
   .choice strong {
@@ -289,40 +276,21 @@ defineExpose({ focusFirstAction });
   }
 
   .choice-label {
-    font-size: 13px;
-  }
-
-  .retry {
-    margin-top: 26px;
+    font-size: 14px;
   }
 }
 
-@media (width >= 881px) {
-  .decision {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .rack {
-    width: 100%;
-    background: #0d1622;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .controls {
-    flex: initial;
-    min-height: 330px;
-  }
+.challenge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mint);
+  font-size: 14px;
+  min-height: 32px;
+  margin-bottom: 12px;
 }
 
-@media (width >= 1081px) {
-  .controls {
-    padding: 26px 28px 28px;
-  }
-
-  .choice {
-    padding: 0 15px;
-    gap: 10px;
-  }
+.challenge svg {
+  flex-shrink: 0;
 }
 </style>

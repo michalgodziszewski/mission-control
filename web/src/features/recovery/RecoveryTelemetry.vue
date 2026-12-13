@@ -1,217 +1,221 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Activity, ArrowDownToLine, CheckCircle2, Gauge } from "@lucide/vue";
+import { Network, Play, Square } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import type { Sample } from "@/core/recovery";
-import QueueChart from "./QueueChart.vue";
-
-const { samples, busy, failed } = defineProps<{
-  samples: readonly Sample[];
+import ServerRack from "./ServerRack.vue";
+const { reading, reviewing, busy, failed, playing, canReplay } = defineProps<{
+  reading: Sample | undefined;
+  reviewing: boolean;
   busy: boolean;
   failed: boolean;
+  playing: boolean;
+  canReplay: boolean;
 }>();
+const emit = defineEmits<{ replay: [] }>();
 const { t, n } = useI18n();
-const latest = computed(() => samples.at(-1));
-const badge = computed(() => {
-  if (latest.value?.waiting === 0) return t("recovery.cleared");
-  return samples.length === 4
-    ? t("recovery.backlogged")
-    : t("recovery.overloaded");
-});
-const telemetryMessage = computed(() => {
-  if (busy) return t("recovery.loading");
-  return failed ? t("recovery.noReading") : t("recovery.empty");
-});
-const metrics = computed(() => {
-  const row = latest.value;
-  if (!row) return [];
-  return [
-    {
-      icon: ArrowDownToLine,
-      name: t("recovery.incoming"),
-      value: row.arrivals,
-    },
-    { icon: Gauge, name: t("recovery.capacity"), value: row.capacity },
-    { icon: CheckCircle2, name: t("recovery.completed"), value: row.completed },
-  ];
-});
+const badge = computed(() =>
+  reading?.waiting === 0
+    ? t("recovery.cleared")
+    : reading && reading.capacity >= reading.arrivals
+      ? t("recovery.backlogged")
+      : t("recovery.overloaded"),
+);
+const message = computed(() =>
+  busy
+    ? t("recovery.loading")
+    : failed
+      ? t("recovery.noReading")
+      : t("recovery.empty"),
+);
+const time = computed(() =>
+  t("recovery.time", { second: n(reading?.second ?? 0, "clock") }),
+);
 </script>
-
 <template>
-  <section class="panel telemetry" :aria-label="t('recovery.telemetry')">
-    <div v-if="latest" class="readings">
+  <section class="panel flow" :aria-label="t('recovery.telemetry')">
+    <template v-if="reading">
       <div class="row">
-        <h2><Activity :size="20" /> {{ t("recovery.queue") }}</h2>
-        <span class="badge"><span></span>{{ badge }}</span>
+        <h2><Network :size="18" />{{ t("dashboard.flow") }}</h2>
+        <button
+          v-if="canReplay"
+          type="button"
+          class="play"
+          @click="emit('replay')"
+        >
+          <Square v-if="playing" :size="14" /><Play v-else :size="14" />
+          {{ playing ? t("dashboard.stop") : t("dashboard.replay") }}
+        </button>
+        <span class="timestamp">{{
+          reviewing ? t("dashboard.review", { time }) : time
+        }}</span>
       </div>
-      <div class="count">
-        <strong>{{ n(latest.waiting, "count") }}</strong>
-        {{ t("recovery.waiting") }}
+      <div class="summary" :class="{ drained: reading.waiting === 0 }">
+        <span class="badge">{{ badge }}</span>
+        <strong>{{
+          t("dashboard.waiting", { count: n(reading.waiting, "count") })
+        }}</strong>
       </div>
-      <QueueChart :samples="samples" />
-      <div class="metrics">
-        <div v-for="metric in metrics" :key="metric.name">
-          <div><component :is="metric.icon" :size="16" />{{ metric.name }}</div>
-          <strong>{{ n(metric.value, "count") }}</strong>
-          <small>{{ t("recovery.rate") }}</small>
+      <ServerRack :reading="reading" />
+      <dl>
+        <div>
+          <dt>{{ t("recovery.incoming") }}</dt>
+          <dd>
+            {{ n(reading.arrivals, "count") }}
+            <small>{{ t("recovery.rate") }}</small>
+          </dd>
         </div>
-      </div>
-    </div>
-    <p v-else class="empty">{{ telemetryMessage }}</p>
+        <div>
+          <dt>{{ t("recovery.capacity") }}</dt>
+          <dd>
+            {{ n(reading.capacity, "count") }}
+            <small>{{ t("recovery.rate") }}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>{{ t("recovery.completed") }}</dt>
+          <dd>
+            {{ n(reading.completed, "count") }}
+            <small>{{ t("recovery.rate") }}</small>
+          </dd>
+        </div>
+      </dl>
+    </template>
+    <p v-else>{{ message }}</p>
   </section>
 </template>
-
 <style scoped>
-.telemetry {
-  background: #101722;
+.flow {
+  background: linear-gradient(180deg, #101d2a, #0c1521);
   display: flex;
   flex-direction: column;
-  padding: 15px 16px;
+  justify-content: center;
+  min-width: 0;
 }
 
-.readings {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
+.row {
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 15px 16px 0;
 }
 
-.empty {
-  margin: auto;
+h2 {
+  font-size: 17px;
+}
+
+.timestamp {
   color: var(--muted);
+  font: 500 11px var(--mono);
 }
 
-.badge,
-.metrics div div {
+.summary {
   display: flex;
   align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--amber);
+  margin: 14px 0 0;
 }
 
-.badge {
-  color: var(--signal);
-  background: color-mix(in srgb, currentcolor 8%, transparent);
-  border: 1px solid color-mix(in srgb, currentcolor 23%, transparent);
-  padding: 4px 8px;
-  gap: 8px;
-  border-radius: 30px;
-  font: 500 10px var(--mono);
-}
-
-.badge span {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentcolor;
-  box-shadow: 0 0 9px currentcolor;
-}
-
-.count {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  font-size: 13px;
-  margin-top: 9px;
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.count strong {
-  font-size: 42px;
-  color: var(--signal);
-  line-height: 1;
-  letter-spacing: -2px;
-  font-weight: 600;
-}
-
-.metrics {
-  border-top: 1px solid var(--line);
-  padding-top: 11px;
-  margin-top: 5px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.metrics > div + div {
-  border-left: 1px solid var(--line);
-  padding-left: 6px;
-}
-
-.metrics div div {
-  font-size: 11px;
-  font-weight: 500;
-  color: #b8c5d6;
-  margin-bottom: 3px;
-  gap: 5px;
-}
-
-.metrics strong {
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -1px;
-}
-
-.metrics svg {
-  display: none;
+.drained {
   color: var(--mint);
 }
 
-@media (width >= 371px) {
-  .metrics > div + div {
-    padding-left: 12px;
-  }
+.badge {
+  font: 500 11px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+
+strong {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+}
+
+.rack {
+  width: 100%;
+  margin: auto;
+  mask-image: linear-gradient(transparent, black 16%, black 86%, transparent);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 0 15px;
+  text-align: center;
+}
+
+dl div + div {
+  border-left: 1px solid var(--line);
+}
+
+dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+dd {
+  margin: 2px 0 0;
+  font: 500 16px var(--mono);
+}
+
+small {
+  font-size: 10px;
+}
+
+p {
+  margin: 24px;
 }
 
 @media (width >= 661px) {
-  .telemetry {
-    padding: 20px;
+  .row {
+    padding: 20px 24px 0;
   }
 
-  .badge {
-    padding: 6px 11px;
-    font-size: 12px;
+  .summary {
+    margin: 0;
   }
 
-  .count {
-    margin-top: 18px;
-    font-size: 16px;
-    gap: 14px;
+  strong {
+    font-size: 25px;
   }
 
-  .count strong {
-    font-size: 66px;
-    letter-spacing: -4px;
+  dl {
+    margin-bottom: 20px;
   }
 
-  .metrics {
-    padding-top: 23px;
-    margin-top: 10px;
+  dt {
+    font-size: 14px;
   }
 
-  .metrics div div {
+  dd {
+    font-size: 22px;
+  }
+
+  small,
+  .timestamp {
     font-size: 13px;
-    margin-bottom: 7px;
-  }
-
-  .metrics svg {
-    display: block;
-  }
-
-  .metrics strong {
-    font-size: 30px;
   }
 }
 
-@media (width >= 1081px) {
-  .telemetry {
-    padding: 30px 32px;
-  }
+.play {
+  font-size: 13px;
+  color: var(--mint);
+  gap: 4px;
+  padding: 0 6px;
+}
 
-  .metrics > div + div {
-    padding-left: clamp(12px, 2.4vw, 36px);
-  }
+.play:hover {
+  background: #58ebc612;
+}
 
-  .metrics div div {
-    font-size: 14px;
-    gap: 8px;
+@media (width < 450px) {
+  .row:has(.play) .timestamp {
+    width: 100%;
+    text-align: center;
   }
 }
 </style>
