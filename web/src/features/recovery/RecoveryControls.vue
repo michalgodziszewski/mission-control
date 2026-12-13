@@ -103,9 +103,9 @@ defineExpose({ focusFirstAction });
         <h2>{{ t("recovery.choose") }}</h2>
         <p>{{ t("recovery.prompt") }}</p>
         <button
-          type="button"
           v-for="{ rate, icon, label } in choices"
           :key="rate"
+          type="button"
           class="choice"
           :disabled="busy || !hasSamples"
           @click="emit('choose', rate)"
@@ -128,6 +128,7 @@ defineExpose({ focusFirstAction });
   background: linear-gradient(145deg, #142130, #101722 55%);
   position: relative;
 }
+
 .rack {
   display: block;
   position: absolute;
@@ -138,20 +139,24 @@ defineExpose({ focusFirstAction });
   pointer-events: none;
   flex-shrink: 0;
 }
+
 .controls {
   padding: 16px;
 }
+
 .controls h2 {
   font-size: clamp(17px, 5vw, 22px);
   margin: 5px 0 10px;
   letter-spacing: -0.6px;
 }
+
 .controls p {
   color: var(--muted);
   line-height: 1.5;
   font-size: 13px;
   margin: 0 0 12px;
 }
+
 .choice,
 .retry {
   width: 100%;
@@ -161,29 +166,35 @@ defineExpose({ focusFirstAction });
   border: 1px solid #344556;
   background: #192534;
 }
+
 .choice {
   justify-content: flex-start;
   gap: 7px;
 }
+
 .choice + .choice {
   margin-top: 8px;
 }
+
 .choice strong {
   font-weight: 600;
   font-size: 18px;
   letter-spacing: -0.75px;
   white-space: nowrap;
 }
+
 .choice strong small {
   letter-spacing: 0;
   font-size: 12px;
 }
+
 .choice-label {
   margin-left: auto;
   font-size: 12px;
   font-weight: 500;
   color: #bfccdb;
 }
+
 .symbol {
   display: none;
   place-items: center;
@@ -193,100 +204,122 @@ defineExpose({ focusFirstAction });
   height: 35px;
   width: 35px;
 }
+
 .symbol svg {
   width: 20px;
 }
+
 .choice > svg {
   color: var(--mint);
 }
+
 .choice:hover,
 .choice:focus-visible {
   background: #163239;
   border-color: var(--mint);
 }
+
 .retry {
   padding: 0 15px;
   color: #09261e;
   background: var(--mint);
   margin-top: 12px;
 }
+
 .retry:hover {
   background: #9cfbe4;
 }
+
 .outcome,
 .outcome svg {
   color: var(--signal);
 }
+
 .outcome svg {
   width: 16px;
   height: 16px;
 }
 
-@media (min-width: 371px) {
+@media (width >= 371px) {
   .symbol {
     display: grid;
   }
 }
-@media (min-width: 661px) {
+
+@media (width >= 661px) {
   .decision {
     position: static;
     display: flex;
     align-items: center;
   }
+
   .rack {
     position: static;
     width: 42%;
     mask-image: none;
   }
+
   .controls {
     padding: 20px;
     flex: 1;
   }
+
   .controls h2 {
     font-size: 26px;
     margin: 9px 0 7px;
     letter-spacing: -1px;
   }
+
   .controls p {
     margin-bottom: 20px;
     font-size: 15px;
   }
+
   .choice,
   .retry {
     min-height: 66px;
   }
+
   .choice + .choice {
     margin-top: 11px;
   }
+
   .choice strong {
     font-size: 21px;
   }
+
   .choice-label {
     font-size: 13px;
   }
+
   .retry {
     margin-top: 26px;
   }
 }
-@media (min-width: 881px) {
+
+@media (width >= 881px) {
   .decision {
     flex-direction: column;
     align-items: stretch;
   }
+
   .rack {
     width: 100%;
     background: #0d1622;
     border-bottom: 1px solid var(--line);
   }
+
   .controls {
     flex: initial;
     min-height: 330px;
   }
 }
-@media (min-width: 1081px) {
+
+@media (width >= 1081px) {
   .controls {
     padding: 26px 28px 28px;
   }
+
   .choice {
     padding: 0 15px;
     gap: 10px;

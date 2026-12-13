@@ -2,9 +2,9 @@
 import { computed } from "vue";
 import type { Sample } from "@/core/recovery";
 import { useI18n } from "vue-i18n";
-const { t, n: format } = useI18n();
-
 const { samples } = defineProps<{ samples: readonly Sample[] }>();
+
+const { t, n: format } = useI18n();
 
 const seconds = [0, 1, 2, 3, 4];
 const duration = seconds.length - 1;
@@ -130,6 +130,7 @@ figure {
   flex-direction: column;
   padding: 18px 18px 32px 32px;
 }
+
 .plot {
   position: relative;
   flex: 1;
@@ -137,6 +138,7 @@ figure {
   font: 10px var(--mono);
   color: var(--signal);
 }
+
 .grid-row,
 .tick,
 svg,
@@ -144,47 +146,56 @@ svg,
 .point {
   position: absolute;
 }
+
 .grid-row,
 .tick {
   color: #91a1b7;
 }
+
 .grid-row {
   width: 100%;
   border-top: 1px dashed #293444;
 }
+
 .grid-row span {
   position: absolute;
   right: calc(100% + 13px);
   transform: translateY(-55%);
 }
+
 .tick {
   height: 100%;
   border-left: 1px solid #202b39;
 }
+
 .tick span {
   position: absolute;
   top: calc(100% + 10px);
   transform: translateX(-50%);
 }
+
 svg {
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
 }
+
 .cursor {
   height: 100%;
-  border-left: 1px dashed currentColor;
+  border-left: 1px dashed currentcolor;
   opacity: 0.72;
 }
+
 .point {
   transform: translate(-50%, 50%);
   width: 10px;
   height: 10px;
-  border: 2px solid currentColor;
+  border: 2px solid currentcolor;
   background: #101723;
   border-radius: 50%;
 }
+
 .point span {
   position: absolute;
   bottom: 12px;
@@ -193,12 +204,14 @@ svg {
   padding: 1px 5px;
   background: #101723;
 }
+
 .point:last-child {
-  background: currentColor;
+  background: currentcolor;
   box-shadow:
-    0 0 0 6px color-mix(in srgb, currentColor 15%, transparent),
-    0 0 17px currentColor;
+    0 0 0 6px color-mix(in srgb, currentcolor 15%, transparent),
+    0 0 17px currentcolor;
 }
+
 .point:last-child span {
   font-size: 11px;
   background: var(--signal);
@@ -207,25 +220,31 @@ svg {
   padding: 3px 8px;
   bottom: 10px;
 }
+
 .reveal {
   animation: draw 0.5s ease-out;
 }
+
 @keyframes draw {
   from {
     clip-path: inset(-5px 50% -5px -5px);
   }
+
   to {
     clip-path: inset(-5px);
   }
 }
-@media (min-width: 601px) {
+
+@media (width >= 601px) {
   figure {
     padding: 34px 22px 43px 39px;
   }
+
   .plot {
     min-height: 158px;
     font-size: 12px;
   }
+
   .point:last-child span {
     font-size: 14px;
     bottom: 16px;

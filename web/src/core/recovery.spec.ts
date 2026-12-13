@@ -12,9 +12,11 @@ afterEach(() => vi.unstubAllGlobals());
 
 test("only the two choices add a capacity query", async () => {
   const calls: string[] = [];
-  vi.stubGlobal("fetch", async (url: string) => {
+  vi.stubGlobal("fetch", (url: string) => {
     calls.push(url);
-    return Response.json(url.includes("?") ? rows : rows.slice(0, 2));
+    return Promise.resolve(
+      Response.json(url.includes("?") ? rows : rows.slice(0, 2)),
+    );
   });
   for (const choice of [undefined, 100, 140, undefined] as const) {
     expect((await fetchSamples(choice)).error).toBeNull();
@@ -52,8 +54,13 @@ test.each([
 ] as const)(
   "maps HTTP %i with problem code %s to %s",
   async (status, code, error) => {
-    vi.stubGlobal("fetch", async () =>
-      Response.json({ code, detail: "private diagnostic" }, { status }),
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({ code, detail: "private diagnostic" }, { status }),
+        ),
     );
     expect(await fetchSamples(140)).toEqual({ data: null, error });
   },
@@ -63,7 +70,10 @@ test.each([
   [200, "invalid"],
   [400, "server"],
 ] as const)("handles malformed JSON for HTTP %i", async (status, error) => {
-  vi.stubGlobal("fetch", async () => new Response("{", { status }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response("{", { status })),
+  );
   expect(await fetchSamples()).toEqual({ data: null, error });
 });
 
@@ -73,7 +83,7 @@ test("a deadline is distinct from losing the connection", async () => {
     .spyOn(AbortSignal, "timeout")
     .mockReturnValue(deadline.signal);
   try {
-    vi.stubGlobal("fetch", async (_url: string, { signal }: RequestInit) => {
+    vi.stubGlobal("fetch", (_url: string, { signal }: RequestInit) => {
       deadline.abort(new DOMException("Expired", "TimeoutError"));
       signal?.throwIfAborted();
     });

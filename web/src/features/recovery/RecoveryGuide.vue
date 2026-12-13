@@ -32,11 +32,13 @@ const help = useTemplateRef<HTMLDialogElement>("help");
   gap: 6px;
   border-radius: 9px;
 }
+
 .guide:hover {
   color: var(--mint);
   background: #163239;
   border-color: var(--mint);
 }
+
 dialog {
   background: #101722;
   border: 1px solid var(--line);
@@ -47,6 +49,7 @@ dialog {
   padding: 23px 26px;
   overflow: auto;
 }
+
 dialog::backdrop {
   background: #030910b8;
   backdrop-filter: blur(4px);
@@ -58,7 +61,8 @@ dialog p {
   line-height: 1.5;
   font-size: 15px;
 }
-@media (min-width: 661px) {
+
+@media (width >= 661px) {
   .guide {
     font-size: 14px;
     padding: 0 15px;

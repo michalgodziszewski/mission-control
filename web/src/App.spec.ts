@@ -118,9 +118,13 @@ test("a pending choice blocks a second decision and unmount aborts it", async ()
     .mockImplementationOnce((_url: string, { signal }: RequestInit) => {
       pending = signal ?? undefined;
       return new Promise<Response>((_, reject) => {
-        signal?.addEventListener("abort", () => reject(signal.reason), {
-          once: true,
-        });
+        signal?.addEventListener(
+          "abort",
+          () => reject(new DOMException("Cancelled", "AbortError")),
+          {
+            once: true,
+          },
+        );
       });
     });
   vi.stubGlobal("fetch", request);
@@ -180,5 +184,22 @@ test.each([
     await fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
     await screen.findByText("Overloaded");
     expect(history()).toEqual(["40", "80"]);
+  },
+);
+
+test.each([
+  [503, "The host returned an error."],
+  [200, "The simulation returned invalid samples."],
+] as const)(
+  "translates an unexpected response with status %i",
+  async (status, message) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response("private details", { status })),
+    );
+    render(App, { global: { plugins: [await loadI18n()] } });
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(message);
+    expect(alert.textContent).not.toContain("private details");
   },
 );

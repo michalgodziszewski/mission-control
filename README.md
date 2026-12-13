@@ -59,3 +59,19 @@ dotnet test MissionControl.slnx --no-restore
 The [simulation tests](tests/MissionControl.Domain.Tests/SimulationStateTests.cs)
 show how to replay a step from a snapshot. See the [architecture](docs/architecture.md)
 for the boundary between simulation, host and screen.
+
+## Web quality checks
+
+Run `npm test --prefix web` for typed ESLint checks (including accessibility and
+translation keys), Stylelint and the Vitest coverage gate. Warnings fail lint.
+Use `npm run test:unit --prefix web` for the interactive test runner.
+
+V8 measures all production TypeScript and Vue files under `web/src`, including
+files that no test imports. The initial baseline was 96.53% statements, 96.94%
+branches, 96.15% functions and 98.63% lines. Each metric must stay at or above 95%.
+
+For contributors, run `npm run hooks:install --prefix web` once per clone. This
+sets the local Git hooks directory to `.husky`. If you already manage Git hooks,
+call `.husky/pre-commit` from your existing hook instead. A web change runs
+Prettier, both linters and TypeScript against the staged snapshot of the web app.
+Unstaged edits remain untouched. Fix issues and stage the changes again.

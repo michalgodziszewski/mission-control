@@ -96,6 +96,7 @@ async function choose(choice?: Capacity | "retry") {
 .clear {
   --signal: var(--mint);
 }
+
 .skip {
   position: absolute;
   top: -100px;
@@ -104,17 +105,21 @@ async function choose(choice?: Capacity | "retry") {
   color: var(--mint);
   z-index: 2;
 }
+
 .skip:focus {
   top: 0;
 }
+
 .wrap {
   width: min(750px, 91%);
   margin: auto;
 }
+
 header {
   background: #0b111aeb;
   border-bottom: 1px solid #222e3c;
 }
+
 .bar,
 .intro,
 footer {
@@ -126,6 +131,7 @@ footer {
 .bar {
   height: 62px;
 }
+
 .brand,
 .timer,
 footer span {
@@ -133,33 +139,48 @@ footer span {
   align-items: center;
   gap: 10px;
 }
+
 .brand {
   font-size: 18px;
   gap: 6px;
   font-weight: 700;
   letter-spacing: -0.9px;
 }
+
 .brand svg {
   width: 27px;
   color: var(--mint);
 }
+
 .intro {
   margin: 22px 0 16px;
   position: relative;
   align-items: flex-end;
 }
+
 .eyebrow span {
   color: #526073;
 }
+
+footer i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+  box-shadow: 0 0 9px currentcolor;
+  color: var(--mint);
+}
+
 .eyebrow i {
   height: 12px;
   width: 18px;
   background: repeating-linear-gradient(
     110deg,
-    currentColor 0 3px,
+    currentcolor 0 3px,
     transparent 3px 6px
   );
 }
+
 h1 {
   margin-top: 9px;
   font-size: clamp(29px, 8.5vw, 39px);
@@ -176,15 +197,18 @@ h1 {
   top: -2px;
   gap: 4px;
 }
+
 .timer svg {
   width: 14px;
   color: var(--muted);
 }
+
 .layout {
   display: grid;
   grid-template-columns: 1fr;
   gap: 14px;
 }
+
 .panel {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -200,59 +224,63 @@ footer {
   text-transform: uppercase;
   letter-spacing: 1px;
 }
-footer i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 9px currentColor;
-  color: var(--mint);
-}
-@media (min-width: 661px) {
+
+@media (width >= 661px) {
   .bar {
     height: 80px;
   }
+
   .brand {
     font-size: 22px;
     gap: 10px;
   }
+
   .brand svg {
     width: 37px;
   }
+
   .intro {
     position: static;
     margin: clamp(34px, 6vh, 66px) 0 30px;
   }
+
   h1 {
     margin-top: 12px;
     font-size: clamp(38px, 4vw, 56px);
   }
+
   .timer {
     position: static;
     font-size: 17px;
     gap: 10px;
     margin-bottom: 5px;
   }
+
   .timer svg {
     width: 18px;
   }
+
   .panel {
     border-radius: 18px;
   }
+
   footer {
     margin-top: 23px;
     font-size: 11px;
   }
 }
-@media (min-width: 881px) {
+
+@media (width >= 881px) {
   .wrap {
     width: min(1160px, 91%);
   }
+
   .layout {
     grid-template-columns: 1.4fr minmax(352px, 1fr);
   }
 }
-@media (min-width: 1081px) {
+
+@media (width >= 1081px) {
   .layout {
     grid-template-columns: 1.66fr 1fr;
     gap: 22px;

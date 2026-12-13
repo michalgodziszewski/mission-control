@@ -68,11 +68,13 @@ const metrics = computed(() => {
   flex-direction: column;
   padding: 15px 16px;
 }
+
 .readings {
   display: flex;
   flex-direction: column;
   flex: 1;
 }
+
 .empty {
   margin: auto;
   color: var(--muted);
@@ -83,22 +85,25 @@ const metrics = computed(() => {
   display: flex;
   align-items: center;
 }
+
 .badge {
   color: var(--signal);
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  border: 1px solid color-mix(in srgb, currentColor 23%, transparent);
+  background: color-mix(in srgb, currentcolor 8%, transparent);
+  border: 1px solid color-mix(in srgb, currentcolor 23%, transparent);
   padding: 4px 8px;
   gap: 8px;
   border-radius: 30px;
   font: 500 10px var(--mono);
 }
+
 .badge span {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 9px currentColor;
+  background: currentcolor;
+  box-shadow: 0 0 9px currentcolor;
 }
+
 .count {
   display: flex;
   align-items: baseline;
@@ -108,6 +113,7 @@ const metrics = computed(() => {
   color: var(--muted);
   font-weight: 500;
 }
+
 .count strong {
   font-size: 42px;
   color: var(--signal);
@@ -115,6 +121,7 @@ const metrics = computed(() => {
   letter-spacing: -2px;
   font-weight: 600;
 }
+
 .metrics {
   border-top: 1px solid var(--line);
   padding-top: 11px;
@@ -122,10 +129,12 @@ const metrics = computed(() => {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
 }
+
 .metrics > div + div {
   border-left: 1px solid var(--line);
   padding-left: 6px;
 }
+
 .metrics div div {
   font-size: 11px;
   font-weight: 500;
@@ -133,6 +142,7 @@ const metrics = computed(() => {
   margin-bottom: 3px;
   gap: 5px;
 }
+
 .metrics strong {
   font-size: 22px;
   font-weight: 600;
@@ -143,50 +153,62 @@ const metrics = computed(() => {
   display: none;
   color: var(--mint);
 }
-@media (min-width: 371px) {
+
+@media (width >= 371px) {
   .metrics > div + div {
     padding-left: 12px;
   }
 }
-@media (min-width: 661px) {
+
+@media (width >= 661px) {
   .telemetry {
     padding: 20px;
   }
+
   .badge {
     padding: 6px 11px;
     font-size: 12px;
   }
+
   .count {
     margin-top: 18px;
     font-size: 16px;
     gap: 14px;
   }
+
   .count strong {
     font-size: 66px;
     letter-spacing: -4px;
   }
+
   .metrics {
     padding-top: 23px;
     margin-top: 10px;
   }
+
   .metrics div div {
     font-size: 13px;
     margin-bottom: 7px;
   }
+
   .metrics svg {
     display: block;
   }
+
   .metrics strong {
     font-size: 30px;
   }
 }
-@media (min-width: 1081px) {
+
+@media (width >= 1081px) {
   .telemetry {
     padding: 30px 32px;
   }
+
   .metrics > div + div {
     padding-left: clamp(12px, 2.4vw, 36px);
   }
+
   .metrics div div {
     font-size: 14px;
     gap: 8px;

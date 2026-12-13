@@ -1,26 +1,31 @@
 :root {
   color-scheme: dark;
+
   --mono: "IBM Plex Mono", monospace;
   --mint: #58ebc6;
   --amber: #ffb750;
   --muted: #a4b2c5;
   --line: #273344;
   --signal: var(--amber);
+
   font:
     16px "Space Grotesk Variable",
     sans-serif;
   color: #eff5ff;
   background: #090e15;
 }
+
 * {
   box-sizing: border-box;
 }
+
 body,
 h1,
 h2,
 p {
   margin: 0;
 }
+
 body {
   min-height: 100vh;
   background:
@@ -32,6 +37,7 @@ body {
     52px 52px,
     52px 52px;
 }
+
 .sr {
   position: absolute;
   width: 1px;
@@ -40,6 +46,7 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
 button {
   background: none;
   border: 0;
@@ -58,10 +65,12 @@ button {
     border-color 0.2s,
     color 0.2s;
 }
+
 button:disabled {
   cursor: wait;
   opacity: 0.65;
 }
+
 button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
@@ -72,45 +81,54 @@ button:focus-visible {
   align-items: center;
   justify-content: space-between;
 }
+
 h2,
 .eyebrow {
   display: flex;
   align-items: center;
   gap: 7px;
 }
+
 h2 {
   font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.65px;
 }
+
 h2 svg,
 .eyebrow {
   color: var(--mint);
 }
+
 .eyebrow {
   font: 500 10px var(--mono);
   letter-spacing: 1px;
   text-transform: uppercase;
   gap: 6px;
 }
+
 small {
   font: 500 10px var(--mono);
   color: var(--muted);
 }
-@media (min-width: 661px) {
+
+@media (width >= 661px) {
   h2 {
     font-size: 21px;
     gap: 10px;
   }
+
   .eyebrow {
     font-size: 12px;
     letter-spacing: 1.55px;
     gap: 10px;
   }
+
   small {
     font-size: 13px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
