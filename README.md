@@ -1,31 +1,61 @@
 # Mission Control
 
-Run a fictional technology company and resolve incidents in a simulation where decisions carry across shifts.
+A fictional checkout service receives 100 requests per second and can handle only
+60. Two seconds in, 80 requests are waiting. Can you clear the queue by second four?
 
-The first building block is a .NET library. You can advance an empty world by one
-simulated second and replay a step from a previous snapshot. The game has no UI yet.
+## Install once
 
-## Run the tests
-
-Install the .NET 10 SDK. From the repository root, run
+Install the .NET 10 SDK and Node.js 24.12 or later in the 24.x line with npm.
+From the repository root, while online, install the locked dependencies.
 
 ```sh
-dotnet test MissionControl.slnx
+dotnet restore MissionControl.slnx --locked-mode
+npm ci --prefix web
 ```
 
-The first run restores the test packages from NuGet. After a successful restore,
-use `dotnet test MissionControl.slnx --no-restore` to repeat the suite offline.
+Repeat these steps after dependency changes. Keep the installed packages and SDK
+on this machine. The root npm scripts have no dependencies of their own.
 
-## Try a step
+## Play offline
 
-```csharp
-using MissionControl.Domain;
-
-var start = new SimulationState();
-var next = start.AdvanceOneSecond();
-// start.ElapsedSeconds == 0
-// next.ElapsedSeconds == 1
+```sh
+npm start
 ```
 
-See the [tests](tests/MissionControl.Domain.Tests/SimulationStateTests.cs) for runnable
-examples and the [architecture](docs/architecture.md) for the design decisions.
+Wait for the host to start, then open [Mission Control](http://127.0.0.1:5186/).
+The command checks TypeScript, builds the Vue client and starts the .NET host
+without restoring packages. The screen, fonts and API share one loopback address.
+If the port is occupied, stop the previous instance before starting another.
+
+1. Choose **Match demand** (100 req/s). Watch the queue hold at 80.
+2. Select **Try again** to return to the same two seconds of overload.
+3. Choose **Add capacity** (140 req/s). The extra 40 slots each second drain
+   the queue from 80 to 40 to zero. Compare the chart with the queue history.
+
+Press Ctrl+C in the terminal running the host to stop it.
+
+## Verify the running game
+
+In a second terminal at the repository root, run the smoke checks while the
+host is running. They compare the served page with the local build and check
+both choices, reset and invalid input.
+
+```sh
+npm run smoke
+```
+
+## Run the test suites
+
+Stop the host first so the build can replace its files. After installation
+these commands work offline.
+
+```sh
+npm test --prefix web
+npm run format:check --prefix web
+npm run build --prefix web
+dotnet test MissionControl.slnx --no-restore
+```
+
+The [simulation tests](tests/MissionControl.Domain.Tests/SimulationStateTests.cs)
+show how to replay a step from a snapshot. See the [architecture](docs/architecture.md)
+for the boundary between simulation, host and screen.

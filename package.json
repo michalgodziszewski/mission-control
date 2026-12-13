@@ -1,0 +1,8 @@
+{
+  "name": "mission-control",
+  "private": true,
+  "scripts": {
+    "start": "npm run build --prefix web && dotnet run --project src/MissionControl.Host --no-restore --no-launch-profile",
+    "smoke": "node --test tests/smoke/recovery.test.mjs"
+  }
+}

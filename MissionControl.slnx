@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MissionControl.Domain/MissionControl.Domain.csproj" />
+    <Project Path="src/MissionControl.Host/MissionControl.Host.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MissionControl.Domain.Tests/MissionControl.Domain.Tests.csproj" />
+    <Project Path="tests/MissionControl.Host.Tests/MissionControl.Host.Tests.csproj" />
   </Folder>
 </Solution>

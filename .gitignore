@@ -5,3 +5,6 @@ TestResults/
 .idea/
 *.user
 *.suo
+
+web/node_modules/
+web/dist/

@@ -6,16 +6,73 @@ A step consumes a snapshot and returns a new one. The caller decides when to adv
 If a player pauses for a minute, no steps run and no simulated time elapses. Keeping
 the old snapshot lets a caller repeat the step without resetting shared state.
 
-The solution has one project reference. The arrow points to the dependency.
+Arrows point from each project to its dependency.
 
 ```text
-MissionControl.Domain.Tests (xUnit) ──▶ MissionControl.Domain (.NET 10)
+MissionControl.Host.Tests ──▶ MissionControl.Host ──▶ MissionControl.Domain
+MissionControl.Domain.Tests ───────────────────────▶ MissionControl.Domain
 ```
 
 [SimulationState](../src/MissionControl.Domain/SimulationState.cs) is an immutable
 value containing elapsed seconds, requests still waiting and completions in the last
 second. The library has no package dependencies, wall clock, background loop or
 external I/O. Tests exercise it directly.
+
+## Local recovery screen
+
+With Node 24 and the .NET 10 SDK installed, run the following from the repository root.
+
+```sh
+npm ci --prefix web
+npm test --prefix web
+npm run build --prefix web
+dotnet restore MissionControl.slnx --locked-mode
+dotnet run --project src/MissionControl.Host --no-restore
+```
+
+Open [Checkout overload](http://127.0.0.1:5186/). The host build copies the compiled
+Vue app from `web/dist` into its output directory. Rebuild the client before restarting
+the host after UI edits. The same origin serves both the app and recovery API.
+
+Choose 100 requests per second, inspect the queue, then select **Try again** and
+choose 140. Each run starts with the same two seconds of overload. The TypeScript
+client validates samples with Zod. Vue draws the chart and updates the illustration
+from those samples. Only one request can run at a time. If the connection fails,
+**Retry request** repeats the last choice.
+
+The chart includes a table for screen readers. Reduced motion disables animation.
+Fonts and icons ship locally. The service listens only on this computer.
+
+## Local recovery API
+
+From the repository root, run these commands with the .NET 10 SDK.
+
+```sh
+dotnet restore MissionControl.slnx --locked-mode
+dotnet run --project src/MissionControl.Host --no-restore
+```
+
+Open [the initial samples](http://127.0.0.1:5186/api/recovery). The ASP.NET Core
+host listens on IPv4 loopback. Stop it with Ctrl+C. Each GET starts from a fresh
+snapshot, feeds the scenario inputs to the domain and returns a JSON array in time
+order. Requests share no session or mutable state.
+
+| GET path | Seconds returned | Waiting requests at each step |
+|---|---|---|
+| `/api/recovery` | 1–2 | 40, 80 |
+| `/api/recovery?capacity=100` | 1–4 | 40, 80, 80, 80 |
+| `/api/recovery?capacity=140` | 1–4 | 40, 80, 40, 0 |
+
+Each sample describes one simulated second. The first sample looks like this.
+
+```json
+{"second":1,"arrivals":100,"capacity":60,"completed":60,"waiting":40}
+```
+
+The optional capacity applies to seconds 3 and 4. An empty, repeated or unsupported
+capacity returns HTTP 400 with a message in `errors.capacity`. The client can retry by
+requesting the initial samples again. Run `dotnet test MissionControl.slnx --no-restore`
+after restore to exercise both the domain and HTTP contract.
 
 ## Why recovery takes time
 
@@ -52,7 +109,7 @@ work and do not imply extra projects in the current solution.
 | Staffing | Coverage and assignments | Report who can handle a task on the current shift. |
 | Application host | Command order and pacing | Supply step inputs and publish read-only results. |
 | Storage adapter | Snapshot encoding and migration | Restore a copy without exposing storage details to the simulation. |
-| Client | Controls, charts and visual effects | Send player choices and render snapshots at its own frame rate. |
+| Client | Interactive service map | Render topology and traffic from snapshots. |
 
 For example, increasing capacity changes how much work the next step can complete.
 The simulation retains waiting work. The map can skip animation frames without dropping
@@ -62,7 +119,7 @@ rendering enabled and disabled using identical inputs.
 ## Why a local host?
 
 A browser-only engine would simplify launch and static hosting. A C# engine lets us
-run the same simulation from tests, batch experiments and a future ASP.NET Core host.
+run the same simulation from tests, batch experiments and the local ASP.NET Core host.
 A local host adds a process to start and a client contract to maintain. Keep those
-costs outside the library. Vue 3 and TypeScript are planned for the controls and
-Three.js for the map. Transport, persistence technology and deployment remain open.
+costs outside the library. Vue 3 and TypeScript power the controls.
+Three.js remains a candidate for the future map. Live updates, persistence technology and deployment remain open.
