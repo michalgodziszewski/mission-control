@@ -55,3 +55,17 @@ test("an unsupported capacity returns a field error", async () => {
   const problem = await response.json();
   assert.ok(problem.errors.capacity.length > 0);
 });
+
+test("site readings expose a queue without giving away the diagnosis", async () => {
+  for (const [site, stalled] of [["north", "store"], ["south", "gateway"]]) {
+    const response = await get(
+      `/api/incident?site=${site}&version=1&tick=2`,
+      200,
+      "application/json",
+    );
+    const run = await response.json();
+    assert.equal(run.frames.length, 2);
+    assert.equal(run.frames[1][stalled].waiting, 80);
+    assert.equal(run.diagnosis, null);
+  }
+});
