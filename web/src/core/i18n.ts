@@ -3,6 +3,7 @@ import type en from "@/locales/en.json";
 
 type Schema = typeof en;
 declare module "vue-i18n" {
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Vue I18n merges its message interface with the English schema.
   export interface DefineLocaleMessage extends Schema {}
 }
 

@@ -1,0 +1,101 @@
+import { expect, test } from "@playwright/test";
+
+test.beforeEach(async ({ context, page, baseURL }) => {
+  await context.route("**/*", async (route) => {
+    const origin = new URL(route.request().url()).origin;
+    if (origin === baseURL) return route.continue();
+    await route.abort();
+    expect(origin, "The simulation must stay local").toBe(baseURL);
+  });
+  await page.goto("/");
+  await expect(page.getByRole("status")).toContainText(
+    "Second 2. 80 requests waiting",
+  );
+});
+
+test("compare matching demand with draining the backlog", async ({ page }) => {
+  const status = page.getByRole("status");
+  const rows = page
+    .getByRole("table", { name: "Queue history" })
+    .getByRole("row");
+  await expect(rows).toHaveCount(3);
+  await page.getByRole("button", { name: /Match demand/ }).click();
+  await expect(status).toHaveText(
+    "Second 4. 80 requests waiting. Backlog remains",
+  );
+  await expect(rows.last().getByRole("cell")).toHaveText([
+    "4",
+    "100",
+    "100",
+    "100",
+    "80",
+  ]);
+  await page.getByRole("button", { name: /Try again/ }).click();
+  await expect(status).toContainText("Second 2. 80 requests waiting");
+  await expect(rows).toHaveCount(3);
+  await page.getByRole("button", { name: /Add capacity/ }).click();
+  await expect(status).toHaveText(
+    "Second 4. 0 requests waiting. Queue cleared",
+  );
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(3).getByRole("cell")).toHaveText([
+    "3",
+    "100",
+    "140",
+    "140",
+    "40",
+  ]);
+  await expect(rows.last().getByRole("cell")).toHaveText([
+    "4",
+    "100",
+    "140",
+    "140",
+    "0",
+  ]);
+});
+
+test("navigate the simulation and guide by keyboard", async ({ page }) => {
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to simulation" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  const guide = page.getByRole("button", { name: "Field guide" });
+  await guide.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Field guide" });
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Close guide" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(guide).toBeFocused();
+  await page.getByRole("button", { name: /Add capacity/ }).press("Enter");
+  await expect(page.getByRole("button", { name: /Try again/ })).toBeFocused();
+});
+
+test("keep the last reading and retry the failed decision", async ({
+  page,
+}) => {
+  await page.route("**/api/recovery?capacity=140", (route) => route.abort(), {
+    times: 1,
+  });
+  await page.getByRole("button", { name: /Add capacity/ }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Cannot reach the local host",
+  );
+  const history = page.getByRole("table", { name: "Queue history" });
+  await expect(history.getByRole("row").last().getByRole("cell")).toHaveText([
+    "2",
+    "100",
+    "60",
+    "60",
+    "80",
+  ]);
+  await page.getByRole("button", { name: /Retry request/ }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    "Second 4. 0 requests waiting. Queue cleared",
+  );
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

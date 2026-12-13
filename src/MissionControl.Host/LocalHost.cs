@@ -4,10 +4,11 @@ namespace MissionControl.Host;
 
 public static class LocalHost
 {
-    public static WebApplication Build(int port = 5186)
+    public static WebApplication Build(int port = 5186, string? environmentName = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
+            EnvironmentName = environmentName,
             WebRootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot")
         });
         builder.WebHost.PreferHostingUrls(false);
@@ -18,26 +19,17 @@ public static class LocalHost
             options.Listen(IPAddress.Loopback, port);
         });
 
+        builder.Services.AddProblemDetails();
+
         var app = builder.Build();
+        app.UseWhen(context => context.Request.Path.StartsWithSegments("/api"), api =>
+        {
+            api.UseExceptionHandler();
+            api.UseStatusCodePages();
+        });
         app.UseDefaultFiles();
         app.UseStaticFiles();
-        app.MapGet("/api/recovery", GetRecovery);
+        app.MapRecoveryEndpoints();
         return app;
-    }
-
-    private static IResult GetRecovery(HttpRequest request)
-    {
-        if (!request.Query.TryGetValue("capacity", out var capacity))
-            return Results.Ok(RecoveryExperiment.Run());
-
-        return capacity.ToString() switch
-        {
-            "100" => Results.Ok(RecoveryExperiment.Run(100)),
-            "140" => Results.Ok(RecoveryExperiment.Run(140)),
-            _ => Results.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["capacity"] = ["Choose 100 or 140, or omit capacity for the initial two seconds."]
-            })
-        };
     }
 }

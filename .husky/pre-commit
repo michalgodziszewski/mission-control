@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+if git diff --cached --quiet -- web; then
+  exit 0
+fi
+
+# Check the index, including partial commits, without modifying the working tree.
+snapshot=$(mktemp -d)
+trap 'rm -rf -- "$snapshot"' EXIT
+git ls-files --cached -z -- web | git checkout-index --stdin -z --prefix="$snapshot/"
+ln -s "$PWD/web/node_modules" "$snapshot/web/node_modules"
+npm run check:staged --prefix "$snapshot/web"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ clear: boolean }>();
+const { clear } = defineProps<{ clear: boolean }>();
 </script>
 
 <template>
@@ -120,15 +120,19 @@ defineProps<{ clear: boolean }>();
 .rack {
   color: var(--amber);
 }
+
 .clear {
   color: var(--mint);
 }
+
 .glow {
-  filter: drop-shadow(0 0 4px currentColor);
+  filter: drop-shadow(0 0 4px currentcolor);
 }
+
 .pulse {
   animation: traffic 2.4s linear infinite;
 }
+
 @keyframes traffic {
   to {
     stroke-dashoffset: -104;
