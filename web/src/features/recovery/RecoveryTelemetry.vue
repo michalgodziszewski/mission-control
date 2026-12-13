@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Network } from "@lucide/vue";
+import { Network, Play, Square } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import type { Sample } from "@/core/recovery";
 import ServerRack from "./ServerRack.vue";
-const { reading, reviewing, busy, failed } = defineProps<{
+const { reading, reviewing, busy, failed, playing, canReplay } = defineProps<{
   reading: Sample | undefined;
   reviewing: boolean;
   busy: boolean;
   failed: boolean;
+  playing: boolean;
+  canReplay: boolean;
 }>();
+const emit = defineEmits<{ replay: [] }>();
 const { t, n } = useI18n();
 const badge = computed(() =>
   reading?.waiting === 0
@@ -34,6 +37,15 @@ const time = computed(() =>
     <template v-if="reading">
       <div class="row">
         <h2><Network :size="18" />{{ t("dashboard.flow") }}</h2>
+        <button
+          v-if="canReplay"
+          type="button"
+          class="play"
+          @click="emit('replay')"
+        >
+          <Square v-if="playing" :size="14" /><Play v-else :size="14" />
+          {{ playing ? t("dashboard.stop") : t("dashboard.replay") }}
+        </button>
         <span class="timestamp">{{
           reviewing ? t("dashboard.review", { time }) : time
         }}</span>
@@ -44,7 +56,7 @@ const time = computed(() =>
           t("dashboard.waiting", { count: n(reading.waiting, "count") })
         }}</strong>
       </div>
-      <ServerRack :clear="reading.waiting === 0" />
+      <ServerRack :reading="reading" />
       <dl>
         <div>
           <dt>{{ t("recovery.incoming") }}</dt>
@@ -82,6 +94,8 @@ const time = computed(() =>
 }
 
 .row {
+  flex-wrap: wrap;
+  gap: 4px;
   padding: 15px 16px 0;
 }
 
@@ -184,6 +198,24 @@ p {
   small,
   .timestamp {
     font-size: 13px;
+  }
+}
+
+.play {
+  font-size: 13px;
+  color: var(--mint);
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.play:hover {
+  background: #58ebc612;
+}
+
+@media (width < 450px) {
+  .row:has(.play) .timestamp {
+    width: 100%;
+    text-align: center;
   }
 }
 </style>

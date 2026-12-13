@@ -192,6 +192,7 @@ test.each([
     expect(screen.getByRole("status").textContent).toContain(outcome);
     expect(fetch).toHaveBeenCalledTimes(2);
     await fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
+    await screen.findByRole("heading", { name: "Set recovery capacity" });
     await flow.findByText("80 waiting");
     expect(history()).toEqual(["40", "80"]);
   },
@@ -213,3 +214,74 @@ test.each([
     expect(alert.textContent).not.toContain("private details");
   },
 );
+
+test("the debrief requires both rates and replays local samples", async () => {
+  const response = (capacity: number) =>
+    Response.json([
+      ...initial,
+      ...[3, 4].map((second) => ({
+        second,
+        capacity,
+        completed: capacity,
+        arrivals: 100,
+        waiting: 80 - (second - 2) * (capacity - 100),
+      })),
+    ]);
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(initial))
+    .mockResolvedValueOnce(response(140))
+    .mockResolvedValueOnce(Response.json(initial))
+    .mockResolvedValueOnce(response(140))
+    .mockResolvedValueOnce(Response.json(initial))
+    .mockRejectedValueOnce(new TypeError())
+    .mockResolvedValueOnce(response(100))
+    .mockResolvedValueOnce(Response.json(initial))
+    .mockResolvedValueOnce(response(140));
+  vi.stubGlobal("fetch", request);
+  render(App, { global: { plugins: [await loadI18n()] } });
+  const press = async (name: RegExp) =>
+    fireEvent.click(await screen.findByRole("button", { name }));
+  const pair = () =>
+    screen.queryByRole("group", { name: "Capacity comparison" });
+  await screen.findByText("Overloaded");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await press(/Add capacity/);
+    await screen.findByText("Queue cleared");
+    expect(pair()).toBeNull();
+    await press(/Try again/);
+  }
+  await press(/Match demand/);
+  await screen.findByRole("alert");
+  expect(pair()).toBeNull();
+  await press(/Retry request/);
+  await screen.findByText("Both rates tested");
+  expect(pair()?.textContent).toContain("100 req/s · 80 waiting");
+  expect(pair()?.textContent).toContain("140 req/s · 0 waiting");
+  await press(/Try again/);
+  await screen.findByText("Overloaded");
+  expect(pair()).toBeNull();
+  await press(/Add capacity/);
+  await screen.findByText("Both rates tested");
+  expect(
+    screen.getByText(/Both runs received 400 requests/).textContent,
+  ).toContain("80 more");
+  const flow = within(screen.getByRole("region", { name: "Queue telemetry" }));
+  const replay = flow.getByRole("button", { name: "Replay" });
+  vi.useFakeTimers();
+  try {
+    await fireEvent.click(replay);
+    expect(flow.getByText("Reviewing T+00:01")).toBeTruthy();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(flow.getByText("80 waiting")).toBeTruthy();
+    await fireEvent.click(flow.getByRole("button", { name: "Stop" }));
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(flow.getByText("80 waiting")).toBeTruthy();
+    await fireEvent.click(replay);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(flow.getByText("0 waiting")).toBeTruthy();
+    expect(request).toHaveBeenCalledTimes(9);
+  } finally {
+    vi.useRealTimers();
+  }
+});

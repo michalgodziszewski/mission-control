@@ -1,9 +1,26 @@
 <script setup lang="ts">
-const { clear } = defineProps<{ clear: boolean }>();
+import { computed } from "vue";
+import type { Sample } from "@/core/recovery";
+const { reading } = defineProps<{ reading: Sample }>();
+const segments = computed(() =>
+  Array.from({ length: 8 }, (_, i) => ({
+    x: 212 + i * 13,
+    active: reading.waiting > i * 10,
+    delay: (reading.waiting > i * 10 ? i : 7 - i) * 35 + "ms",
+  })),
+);
+const pace = computed(() => ({
+  animationDuration: 240 / Math.max(1, reading.completed) + "s",
+}));
 </script>
 
 <template>
-  <svg class="rack" viewBox="0 0 800 174" aria-hidden="true" :class="{ clear }">
+  <svg
+    class="rack"
+    viewBox="0 0 800 174"
+    aria-hidden="true"
+    :class="{ clear: reading.waiting === 0 }"
+  >
     <defs>
       <pattern id="grid" width="48" height="24" patternUnits="userSpaceOnUse">
         <path
@@ -25,11 +42,8 @@ const { clear } = defineProps<{ clear: boolean }>();
         <stop stop-color="#23516b" stop-opacity=".85" />
         <stop offset="1" stop-color="#0e1621" stop-opacity="0" />
       </radialGradient>
-      <path
-        id="wire"
-        d="M132 100 H212 L252 120 H400 H548 L588 100 H668"
-        fill="none"
-      />
+      <path id="outbound" d="M400 120 H548 L588 100 H668" fill="none" />
+      <path id="wire" d="M132 100 H212 L252 120 H400" fill="none" />
       <g id="unit">
         <path d="M-64 0 0-32 64 0 0 32Z" fill="url(#top)" stroke="#819bb3" />
         <path d="M-64 0 0 32V48L-64 16Z" fill="url(#front)" stroke="#5d778f" />
@@ -111,6 +125,15 @@ const { clear } = defineProps<{ clear: boolean }>();
     <rect width="800" height="174" fill="url(#halo)" />
     <rect width="800" height="174" fill="url(#grid)" opacity=".55" />
     <g class="ends">
+      <use href="#outbound" stroke="#447281" stroke-width="2" />
+      <use
+        href="#outbound"
+        stroke="currentColor"
+        stroke-width="3"
+        stroke-dasharray="14 38"
+        class="pulse glow"
+        :style="pace"
+      />
       <use href="#wire" stroke="#447281" stroke-width="2" />
       <use
         href="#wire"
@@ -143,6 +166,20 @@ const { clear } = defineProps<{ clear: boolean }>();
           class="glow"
         />
       </g>
+    </g>
+    <g transform="skewX(-11) translate(16 0)">
+      <rect
+        v-for="segment in segments"
+        :key="segment.x"
+        :x="segment.x"
+        y="71"
+        width="9"
+        height="22"
+        rx="2"
+        class="cell"
+        :class="{ lit: segment.active }"
+        :style="{ transitionDelay: segment.delay }"
+      />
     </g>
     <g transform="translate(400 49)">
       <path d="M-85 68 0 25 85 68 0 111Z" fill="#091320" stroke="#49738c" />
@@ -187,6 +224,40 @@ const { clear } = defineProps<{ clear: boolean }>();
 @keyframes traffic {
   to {
     stroke-dashoffset: -104;
+  }
+}
+
+.cell {
+  fill: #243749;
+  stroke: #426076;
+  transition:
+    fill 0.18s,
+    filter 0.18s;
+}
+
+.lit {
+  fill: var(--amber);
+  stroke: #ffd798;
+  filter: drop-shadow(0 0 4px #ffae46aa);
+}
+
+.clear .glow {
+  animation: restore 0.65s ease-out;
+}
+
+.clear .pulse {
+  animation-name: traffic;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+
+@keyframes restore {
+  from {
+    filter: drop-shadow(0 0 14px var(--mint));
+  }
+
+  to {
+    filter: drop-shadow(0 0 4px var(--mint));
   }
 }
 </style>

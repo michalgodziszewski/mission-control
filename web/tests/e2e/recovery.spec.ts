@@ -120,3 +120,34 @@ test("inspect past readings without changing the decision", async ({
   await expect(flow).toContainText("80 waiting");
   await expect(flow).not.toContainText("Reviewing");
 });
+
+for (const first of [/Match demand/, /Add capacity/]) {
+  test(`compare both decisions starting with ${first.source}`, async ({
+    page,
+  }) => {
+    const choose = (name: RegExp) => page.getByRole("button", { name }).click();
+    const pair = page.getByRole("group", { name: "Capacity comparison" });
+    await choose(first);
+    await expect(
+      page.getByText("Try the other rate to compare both runs."),
+    ).toBeVisible();
+    await expect(pair).toHaveCount(0);
+    await choose(/Try again/);
+    await choose(first.test("Match demand") ? /Add capacity/ : /Match demand/);
+    await expect(pair).toContainText("100 req/s · 80 waiting");
+    await expect(pair).toContainText("140 req/s · 0 waiting");
+    await expect(
+      page.getByText(/Both runs received 400 requests/),
+    ).toBeVisible();
+    await choose(/Replay/);
+    await expect(page.getByText("Reviewing T+00:01")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Replay" })).toBeVisible();
+    await expect(page.getByRole("status")).toContainText("Second 4");
+    await page.reload();
+    await choose(first);
+    await expect(
+      page.getByText("Try the other rate to compare both runs."),
+    ).toBeVisible();
+    await expect(pair).toHaveCount(0);
+  });
+}

@@ -74,6 +74,19 @@ instead. The client sets an eight-second request deadline and aborts
 pending work when the component scope ends. Neither operation advances
 the simulation.
 
+## Inspect a run in the dashboard
+
+[IncidentLog](../web/src/features/recovery/IncidentLog.vue) emits the selected
+sample. The flow diagram and chart cursor read that sample, while the incident
+clock and outcome refer to the end of the run. Playback moves this selection
+once per second and stops on manual inspection, a new request or unmount.
+The CSS traffic animation has no effect on the selection or the simulation.
+
+The recovery composable keeps the last successful four-sample response per
+choice in page memory. Once both exist, the chart overlays the alternate
+trace and compares total completions. A reset fetches the two initial samples,
+hides the comparison and keeps both records. Reloading discards them.
+
 ## Replay without a browser
 
 The host owns the input sequence. The domain owns the [queue arithmetic](simulation.md).

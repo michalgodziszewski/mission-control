@@ -51,7 +51,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The same three scenarios run at 1440 × 900 and on two emulated touch screens
+The same dashboard scenarios run at 1440 × 900 and on two emulated touch screens
 (390 × 844 and 360 × 800). The browser rejects external HTTP requests.
 
 | Player action | What to look for |
@@ -107,6 +107,9 @@ to empty the queue, while the game gives you only two.
    [browser tests](web/tests/e2e/recovery.spec.ts). Check the new label,
    the 60 and 40 readings, the explanation, retry and reset. Confirm all
    three actions fit on a narrow phone and work by keyboard.
+6. **Revisit comparisons.** The current overlay pairs exactly two rates.
+   Define which pair to compare when three have been played. Update the
+   debrief, legend and replay tests to describe that choice.
 
 ## Pull request checklist
 

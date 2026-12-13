@@ -6,8 +6,8 @@
     "guide": "Field guide",
     "close": "Close guide",
     "intro": "Checkout received 100 requests per second but could only process 60. You take over after two seconds.",
-    "goal": "Empty the queue by second four. Pick a capacity and inspect the next two seconds. Try again to compare decisions.",
-    "help": "Select an incident log entry to inspect a second. Queue depth counts waiting requests. Incoming, capacity and completed are rates for that second.",
+    "goal": "Empty the queue by second four. Try both rates to compare your runs. Reloading clears the comparison.",
+    "help": "Each amber segment represents 10 waiting requests. Select a log entry or replay a finished run to inspect its rates. The clock stays at the end of the run.",
     "local": "Local simulation",
     "step": "Time step  1s"
   },
@@ -67,6 +67,16 @@
     "review": "Reviewing {time}",
     "waiting": "{count} waiting",
     "inspect": "Inspect second {second}, {event}, {count} waiting",
-    "now": "Incident time"
+    "now": "Incident time",
+    "another": "Try the other rate to compare both runs.",
+    "compare": "Both rates tested",
+    "pair": "Capacity comparison",
+    "legend": "{rate} req/s · {count} waiting",
+    "other": "Other run",
+    "active": "This run",
+    "history": "Waiting after seconds three and four: {third}, {fourth}.",
+    "replay": "Replay",
+    "stop": "Stop",
+    "lesson": "Both runs received {arrivals} requests. At 140 req/s, Checkout finished {extra} more by second four. When completions match arrivals, the queue stays the same size."
   }
 }

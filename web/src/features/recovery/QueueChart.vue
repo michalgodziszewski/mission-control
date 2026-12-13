@@ -2,7 +2,8 @@
 import { computed } from "vue";
 import type { Sample } from "@/core/recovery";
 import { useI18n } from "vue-i18n";
-const { samples, selected } = defineProps<{
+const { samples, selected, alternative } = defineProps<{
+  alternative: readonly Sample[] | undefined;
   selected: number;
   samples: readonly Sample[];
 }>();
@@ -31,12 +32,53 @@ const points = computed(() =>
     };
   }),
 );
-const latest = computed(() =>
+const inspected = computed(() =>
   points.value.find((point) => point.second === selected),
 );
 const path = computed(() =>
   ["M0 100", ...points.value.map((point) => point.segment)].join(" "),
 );
+const reference = computed(() =>
+  alternative
+    ?.slice(1)
+    .map(
+      ({ second, waiting }, index) =>
+        (index === 0 ? "M" : "L") + horizontal(second) + " " + (100 - waiting),
+    )
+    .join(" "),
+);
+const comparison = computed(() => {
+  if (!alternative) return;
+  const completed = (run: readonly Sample[]) =>
+    run.reduce((sum, row) => sum + row.completed, 0);
+  const arrivals = samples.reduce((sum, row) => sum + row.arrivals, 0);
+  const extra = Math.abs(completed(samples) - completed(alternative));
+  const legend = [samples, alternative].map((run, index) => {
+    const end = run.at(-1);
+    const third = run.at(2);
+    if (!end || !third)
+      throw new Error("Expected two complete recovery traces");
+    const count = format(end.waiting, "count");
+    return {
+      title: index === 0 ? t("dashboard.active") : t("dashboard.other"),
+      label: t("dashboard.legend", {
+        rate: format(end.capacity, "count"),
+        count,
+      }),
+      detail: t("dashboard.history", {
+        third: format(third.waiting, "count"),
+        fourth: count,
+      }),
+    };
+  });
+  return {
+    legend,
+    lesson: t("dashboard.lesson", {
+      arrivals: format(arrivals, "count"),
+      extra: format(extra, "count"),
+    }),
+  };
+});
 const area = computed(() => path.value + " V100 Z");
 </script>
 
@@ -73,6 +115,15 @@ const area = computed(() => path.value + " V100 Z");
             <stop offset="1" stop-color="currentColor" stop-opacity=".012" />
           </linearGradient>
         </defs>
+        <path
+          v-if="reference"
+          :d="reference"
+          stroke="#adbaff"
+          stroke-width="2.5"
+          stroke-dasharray="6 5"
+          vector-effect="non-scaling-stroke"
+          fill="none"
+        />
         <path :d="area" fill="url(#shade)" />
         <path
           :d="path"
@@ -84,9 +135,9 @@ const area = computed(() => path.value + " V100 Z");
         />
       </svg>
       <div
-        v-if="latest"
+        v-if="inspected"
         class="cursor"
-        :style="{ left: latest.position.left }"
+        :style="{ left: inspected.position.left }"
       ></div>
       <div
         v-for="point in points"
@@ -125,10 +176,23 @@ const area = computed(() => path.value + " V100 Z");
         </tbody>
       </table>
     </div>
+    <figcaption v-if="comparison">
+      <div class="legend" role="group" :aria-label="t('dashboard.pair')">
+        <div v-for="line in comparison.legend" :key="line.title">
+          <span>{{ line.title }}</span> {{ line.label }}
+          <span class="sr">{{ line.detail }}</span>
+        </div>
+      </div>
+      <p>{{ comparison.lesson }}</p>
+    </figcaption>
   </figure>
 </template>
 
 <style scoped>
+.legend span {
+  color: var(--muted);
+}
+
 figure {
   margin: 0;
   flex: 1;
@@ -254,6 +318,47 @@ svg {
   .point.active span {
     font-size: 14px;
     bottom: 16px;
+  }
+}
+
+figcaption {
+  margin: 36px 0 -18px -20px;
+  font-size: 12px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+}
+
+figcaption p {
+  margin-top: 10px;
+  color: #c1d1e6;
+  line-height: 1.45;
+}
+
+.legend div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend div::before {
+  content: "";
+  width: 20px;
+  border-top: 3px solid var(--signal);
+}
+
+.legend div:last-child::before {
+  border-top: 3px dashed #adbaff;
+}
+
+@media (width >= 661px) {
+  figcaption {
+    font-size: 14px;
+    justify-content: center;
+    margin-left: 0;
   }
 }
 </style>

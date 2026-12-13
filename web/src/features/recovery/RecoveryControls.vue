@@ -8,16 +8,19 @@ import {
   Layers3,
   RotateCcw,
   TriangleAlert,
+  Trophy,
+  GitCompareArrows,
   Zap,
 } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import type { Capacity, RecoveryError } from "@/core/recovery";
 
-const { busy, error, hasSamples, clear, outcome } = defineProps<{
+const { busy, error, hasSamples, clear, compared, outcome } = defineProps<{
   busy: boolean;
   error: RecoveryError | null;
   hasSamples: boolean;
   clear: boolean;
+  compared: boolean;
   outcome: string | null;
 }>();
 const emit = defineEmits<{
@@ -85,6 +88,13 @@ defineExpose({ focusFirstAction });
         </div>
         <h2>{{ outcome }}</h2>
         <p>{{ explanation }}</p>
+        <div class="challenge">
+          <Trophy v-if="compared" :size="18" /><GitCompareArrows
+            v-else
+            :size="18"
+          />
+          {{ compared ? t("dashboard.compare") : t("dashboard.another") }}
+        </div>
         <button
           type="button"
           class="retry"
@@ -268,5 +278,19 @@ defineExpose({ focusFirstAction });
   .choice-label {
     font-size: 14px;
   }
+}
+
+.challenge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mint);
+  font-size: 14px;
+  min-height: 32px;
+  margin-bottom: 12px;
+}
+
+.challenge svg {
+  flex-shrink: 0;
 }
 </style>

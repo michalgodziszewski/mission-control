@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, nextTick, useTemplateRef } from "vue";
+import { computed, ref, onScopeDispose, nextTick, useTemplateRef } from "vue";
 import { Clock3, Activity } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import type { Capacity, Sample } from "@/core/recovery";
@@ -11,7 +11,14 @@ import RecoveryTelemetry from "./RecoveryTelemetry.vue";
 import { useRecovery } from "./useRecovery";
 
 const { t, n } = useI18n();
-const { data: samples, error, isLoading: busy, run, reload } = useRecovery();
+const {
+  data: samples,
+  alternative,
+  error,
+  isLoading: busy,
+  run,
+  reload,
+} = useRecovery();
 const controls =
   useTemplateRef<InstanceType<typeof RecoveryControls>>("controls");
 const latest = computed(() => samples.value.at(-1));
@@ -21,6 +28,28 @@ const reading = computed(() =>
     ? selection.value
     : latest.value,
 );
+const playing = ref(false);
+let timer: ReturnType<typeof setInterval> | undefined;
+function inspect(sample?: Sample) {
+  clearInterval(timer);
+  playing.value = false;
+  selection.value = sample;
+}
+onScopeDispose(() => clearInterval(timer));
+function replay() {
+  if (playing.value) {
+    inspect(reading.value);
+    return;
+  }
+  let index = 0;
+  playing.value = true;
+  selection.value = samples.value[index];
+  timer = setInterval(() => {
+    const next = samples.value[++index];
+    if (next === latest.value) inspect();
+    else selection.value = next;
+  }, 1000);
+}
 const clear = computed(() => latest.value?.waiting === 0);
 const outcome = computed(() => {
   if (samples.value.length !== 4) return null;
@@ -37,6 +66,7 @@ const announcement = computed(() => {
 });
 async function choose(choice?: Capacity | "retry") {
   if (busy.value) return;
+  inspect();
   const byKeyboard = document.activeElement?.matches(":focus-visible");
   await (choice === "retry" ? reload() : run(choice));
   await nextTick();
@@ -81,9 +111,12 @@ async function choose(choice?: Capacity | "retry") {
     <div class="layout">
       <RecoveryTelemetry
         :reading="reading"
+        :playing="playing"
+        :can-replay="!!outcome && !busy"
         :reviewing="reading !== latest"
         :busy="busy"
         :failed="!!error"
+        @replay="replay"
       />
       <RecoveryControls
         ref="controls"
@@ -92,19 +125,24 @@ async function choose(choice?: Capacity | "retry") {
         :has-samples="!!latest"
         :clear="clear"
         :outcome="outcome"
+        :compared="!!alternative"
         @choose="choose"
         @retry="choose('retry')"
         @reset="choose()"
       />
       <section v-if="reading" class="panel trend">
         <h2><Activity :size="18" />{{ t("recovery.queue") }}</h2>
-        <QueueChart :samples="samples" :selected="reading.second" />
+        <QueueChart
+          :alternative="alternative"
+          :samples="samples"
+          :selected="reading.second"
+        />
       </section>
       <IncidentLog
         v-if="reading"
         :samples="samples"
         :selected="reading.second"
-        @inspect="selection = $event"
+        @inspect="inspect"
       />
     </div>
     <div class="sr" role="status">{{ announcement }}</div>

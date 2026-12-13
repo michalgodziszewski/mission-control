@@ -32,7 +32,9 @@ If the port is occupied, stop the previous instance before starting another.
 Look for **Checkout overload** and a queue depth of **80** at the end of
 second two. Before choosing **Match demand** or **Add capacity**, predict
 the queue depth two seconds later. Use **Try again** to compare both decisions
-from the same starting point.
+from the same starting point. Play both rates to unlock the comparison.
+Select an **Incident log** entry to inspect a second, or use **Replay**
+to watch a finished run without changing the outcome.
 
 Press Ctrl+C in the terminal running the host to stop it.
 
