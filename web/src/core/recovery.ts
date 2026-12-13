@@ -10,17 +10,33 @@ const sample = z.object({
   waiting: count,
 });
 export type Sample = z.infer<typeof sample>;
-export type RecoveryError = "offline" | "server" | "invalid";
+const capacityProblem = z.object({ code: z.literal("INVALID_CAPACITY") });
+export type RecoveryError =
+  "offline" | "server" | "invalid" | "invalidCapacity" | "timeout";
 export type Result =
   { data: Sample[]; error: null } | { data: null; error: RecoveryError };
 
-export async function fetchSamples(capacity?: Capacity): Promise<Result> {
+export async function fetchSamples(
+  capacity?: Capacity,
+  signal?: AbortSignal,
+): Promise<Result> {
   const url = "/api/recovery" + (capacity ? "?capacity=" + capacity : "");
+  const deadline = AbortSignal.timeout(8000);
   try {
     const response = await fetch(url, {
-      signal: AbortSignal.timeout(8000),
+      signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
       cache: "no-store",
     });
+    if (response.status === 400) {
+      const problem = await response.json().catch(() => null);
+      if (deadline.aborted) return { data: null, error: "timeout" };
+      return {
+        data: null,
+        error: capacityProblem.safeParse(problem).success
+          ? "invalidCapacity"
+          : "server",
+      };
+    }
     if (!response.ok) return { data: null, error: "server" };
     const rows = z.array(sample).safeParse(await response.json());
     if (
@@ -31,6 +47,7 @@ export async function fetchSamples(capacity?: Capacity): Promise<Result> {
       return { data: null, error: "invalid" };
     return { data: rows.data, error: null };
   } catch (error) {
+    if (deadline.aborted) return { data: null, error: "timeout" };
     return {
       data: null,
       error: error instanceof SyntaxError ? "invalid" : "offline",

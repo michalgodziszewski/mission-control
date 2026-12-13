@@ -17,7 +17,7 @@ import {
 } from "@lucide/vue";
 import QueueChart from "@/features/recovery/QueueChart.vue";
 import ServerRack from "@/features/recovery/ServerRack.vue";
-import type { Capacity } from "@/core/recovery";
+import type { Capacity, RecoveryError } from "@/core/recovery";
 import { useRecovery } from "@/features/recovery/useRecovery";
 import { useI18n } from "vue-i18n";
 
@@ -58,6 +58,17 @@ const badge = computed(() =>
       ? t("recovery.backlogged")
       : t("recovery.overloaded"),
 );
+const errorMessages = {
+  offline: () => t("recovery.offline"),
+  server: () => t("recovery.server"),
+  invalid: () => t("recovery.invalid"),
+  invalidCapacity: () => t("recovery.invalidCapacity"),
+  timeout: () => t("recovery.timeout"),
+} satisfies Record<RecoveryError, () => string>;
+const telemetryMessage = computed(() => {
+  if (busy.value) return t("recovery.loading");
+  return failed.value ? t("recovery.noReading") : t("recovery.empty");
+});
 const announcement = computed(() => {
   if (busy.value) return t("recovery.loading");
   if (!latest.value || failed.value) return "";
@@ -134,9 +145,7 @@ async function choose(choice?: Capacity | "retry") {
             </div>
           </div>
         </div>
-        <p v-else class="empty">
-          {{ busy ? t("recovery.loading") : t("recovery.empty") }}
-        </p>
+        <p v-else class="empty">{{ telemetryMessage }}</p>
       </section>
       <section
         ref="actions"
@@ -146,10 +155,21 @@ async function choose(choice?: Capacity | "retry") {
       >
         <ServerRack :clear="clear" />
         <div class="controls">
-          <div v-if="failed || (!busy && !latest)" role="alert">
-            <h2><TriangleAlert /> {{ t("recovery.unavailable") }}</h2>
-            <p>{{ failed ? t("recovery." + failed) : t("recovery.empty") }}</p>
-            <button type="button" class="retry" @click="choose('retry')">
+          <div v-if="failed || (!busy && !latest)">
+            <div v-if="failed" role="alert">
+              <h2><TriangleAlert /> {{ t("recovery.failed") }}</h2>
+              <p>{{ errorMessages[failed]() }}</p>
+            </div>
+            <h2 v-else>{{ t("recovery.emptyHeading") }}</h2>
+            <button
+              v-if="failed === 'invalidCapacity'"
+              type="button"
+              class="retry"
+              @click="choose()"
+            >
+              <RotateCcw /> {{ t("recovery.again") }}
+            </button>
+            <button v-else type="button" class="retry" @click="choose('retry')">
               <RotateCcw /> {{ t("recovery.retry") }}
             </button>
           </div>

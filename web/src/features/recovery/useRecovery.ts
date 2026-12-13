@@ -11,17 +11,15 @@ export function useRecovery() {
   const error = ref<RecoveryError | null>(null);
   const isLoading = ref(false);
   let lastChoice: Capacity | undefined;
-  let disposed = false;
-  onScopeDispose(() => {
-    disposed = true;
-  });
+  const lifetime = new AbortController();
+  onScopeDispose(() => lifetime.abort());
   async function run(choice?: Capacity) {
-    if (isLoading.value) return;
+    if (isLoading.value || lifetime.signal.aborted) return;
     isLoading.value = true;
     error.value = null;
     lastChoice = choice;
-    const result = await fetchSamples(choice);
-    if (disposed) return;
+    const result = await fetchSamples(choice, lifetime.signal);
+    if (lifetime.signal.aborted) return;
     if (result.data) data.value = result.data;
     error.value = result.error;
     isLoading.value = false;

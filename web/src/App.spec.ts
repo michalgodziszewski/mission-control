@@ -51,3 +51,81 @@ test("retry recovers the original choice after an unavailable host", async () =>
     "/api/recovery",
   ]);
 });
+
+test("failed, empty and successful initial reads are distinct", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError())
+      .mockResolvedValueOnce(Response.json([]))
+      .mockResolvedValueOnce(Response.json(initial)),
+  );
+  render(App, { global: { plugins: [await loadI18n()] } });
+  await screen.findByText(/Cannot reach the local host/);
+  expect(screen.queryByText("No samples available")).toBeNull();
+  const retry = () =>
+    fireEvent.click(screen.getByRole("button", { name: /Retry request/ }));
+  await retry();
+  await screen.findByText("No samples available");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByText("Request failed")).toBeNull();
+  await retry();
+  await screen.findByText("Overloaded");
+});
+
+test("a rejected choice keeps the previous chart and hides server details", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(initial))
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            code: "INVALID_CAPACITY",
+            detail: "private diagnostic",
+          },
+          { status: 400 },
+        ),
+      )
+      .mockResolvedValueOnce(Response.json(initial)),
+  );
+  render(App, { global: { plugins: [await loadI18n()] } });
+  await screen.findByText("Overloaded");
+  await fireEvent.click(screen.getByRole("button", { name: /Add capacity/ }));
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain("The host rejected this capacity");
+  expect(alert.textContent).not.toContain("private diagnostic");
+  expect(
+    screen.getByRole("table", { name: "Queue history" }).textContent,
+  ).toContain("80");
+  await fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
+  await screen.findByRole("heading", { name: "Set recovery capacity" });
+});
+
+test("a pending choice blocks a second decision and unmount aborts it", async () => {
+  let pending: AbortSignal | undefined;
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(initial))
+    .mockImplementationOnce((_url: string, { signal }: RequestInit) => {
+      pending = signal ?? undefined;
+      return new Promise<Response>((_, reject) => {
+        signal?.addEventListener("abort", () => reject(signal.reason), {
+          once: true,
+        });
+      });
+    });
+  vi.stubGlobal("fetch", request);
+  const view = render(App, { global: { plugins: [await loadI18n()] } });
+  await screen.findByText("Overloaded");
+  const add = screen.getByRole("button", { name: /Add capacity/ });
+  const match = screen.getByRole("button", { name: /Match demand/ });
+  await Promise.all([fireEvent.click(add), fireEvent.click(match)]);
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(match.hasAttribute("disabled")).toBe(true);
+  expect(pending?.aborted).toBe(false);
+  view.unmount();
+  expect(pending?.aborted).toBe(true);
+});
