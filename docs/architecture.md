@@ -124,3 +124,31 @@ run the same simulation from tests, batch experiments and the local ASP.NET Core
 A local host adds a process to start and a client contract to maintain. Keep those
 costs outside the library. Vue 3 and TypeScript power the controls.
 Three.js remains a candidate for the future map. Live updates, persistence technology and deployment remain open.
+
+## Incident 02
+
+[IncidentReplay](../src/MissionControl.Host/IncidentReplay.cs) translates
+the [bounded request](api.md#incident-02) into an
+[incident record](../src/MissionControl.Domain/IncidentRecord.cs).
+The record identifies the model version, fixture, seed and ordered inputs.
+Version 1 uses constant traffic. The seed does not vary these arrivals.
+
+1. [CheckoutIncident](../src/MissionControl.Domain/CheckoutIncident.cs)
+   rebuilds the network for each replay. The simulation clock advances in
+   whole seconds. Inputs sort by tick, phase and sequence. A decision changes
+   capacity before arrivals at second three.
+2. [CheckoutNetwork](../src/MissionControl.Domain/CheckoutNetwork.cs) counts
+   spare slots on accepting replicas. It divides dispatch by weight, caps
+   allocations at available slots and breaks equal remainders by ordinal
+   replica ID. Draining replicas finish assigned work and take no new work.
+   Excess waits at the gateway.
+3. Replicas forward to one shared datastore in the same step. Only store
+   completions leave the system. The API returns snapshots through the
+   requested tick. At tick four it derives the limiting tier from the
+   handover queues, even if the intervention has since emptied them.
+4. [useIncident](../web/src/features/incident/useIncident.ts) selects a
+   snapshot for the map, log and result. Browser timers only advance the
+   selection. Playback never sends simulation ticks. The comparison records
+   the result when the player reaches the final frame.
+
+For a worked trace, see the [site comparison](incident-02.md).

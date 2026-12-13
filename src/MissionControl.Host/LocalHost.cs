@@ -30,6 +30,7 @@ public static class LocalHost
         app.UseDefaultFiles();
         app.UseStaticFiles();
         app.MapRecoveryEndpoints();
+        app.MapIncidentEndpoints();
         return app;
     }
 }
