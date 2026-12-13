@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 const { t, n: format } = useI18n();
 
 const props = defineProps<{ samples: Sample[] }>();
-const latest = computed(() => props.samples.at(-1)!);
+const latest = computed(() => props.samples.at(-1));
 const path = computed(
   () =>
     "M0 100 " +
@@ -56,7 +56,11 @@ const path = computed(
           stroke-linejoin="round"
         />
       </svg>
-      <div class="cursor" :style="{ left: latest.second * 25 + '%' }"></div>
+      <div
+        v-if="latest"
+        class="cursor"
+        :style="{ left: latest.second * 25 + '%' }"
+      ></div>
       <div
         v-for="row in samples"
         :key="row.second"

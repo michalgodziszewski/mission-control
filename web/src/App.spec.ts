@@ -42,8 +42,12 @@ test("retry recovers the original choice after an unavailable host", async () =>
   await screen.findByRole("alert");
   await fireEvent.click(screen.getByRole("button", { name: /Retry request/ }));
   await screen.findByRole("heading", { name: "Queue cleared" });
-  expect(request.mock.calls[2][0]).toBe("/api/recovery?capacity=140");
   await fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
   await screen.findByRole("heading", { name: "Set recovery capacity" });
-  expect(request.mock.calls[3][0]).toBe("/api/recovery");
+  expect(request.mock.calls.map(([url]) => url)).toEqual([
+    "/api/recovery",
+    "/api/recovery?capacity=140",
+    "/api/recovery?capacity=140",
+    "/api/recovery",
+  ]);
 });
