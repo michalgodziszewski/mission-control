@@ -78,3 +78,47 @@ test("retry preserves prediction and action and restores selection on reset", as
   await expect(button("Inspect Gateway")).toContainText("80 waiting");
   await expect(button("Run intervention")).toBeDisabled();
 });
+
+for (const site of ["North", "South"]) {
+  test(`verify both outcomes and transfer the diagnosis from ${site}`, async ({
+    page,
+  }) => {
+    const north = site === "North";
+    const button = (name: string | RegExp) =>
+      page.getByRole("button", { name, exact: typeof name === "string" });
+    if (!north) {
+      await button(site).click();
+      await expect(button("Inspect Gateway")).toContainText("80 waiting");
+    }
+    const table = page.getByRole("table", { name: "Your runs at second four" });
+    for (const first of [true, false]) {
+      await button(first ? "Datastore" : "Application").click();
+      await button(
+        north === first ? /Restore datastore/ : /Add a replica/,
+      ).click();
+      await button("Run intervention").click();
+      await expect(page.getByText("Limiting tier")).toBeVisible();
+      await expect(
+        page
+          .getByRole("group", { name: "Outcome" })
+          .getByRole("definition")
+          .first(),
+      ).toContainText("Datastore");
+      if (first) {
+        await expect(table).toHaveCount(0);
+        await button("Try again").click();
+      }
+    }
+    await expect(
+      table.getByRole("row", { name: /Add a replica/ }),
+    ).toContainText(north ? "160" : "40");
+    await expect(
+      table.getByRole("row", { name: /Restore datastore/ }),
+    ).toContainText(north ? "400" : "240");
+    await button(north ? "Investigate South" : "Investigate North").click();
+    await expect(button("Inspect Gateway")).toContainText(
+      north ? "80 waiting" : "0 waiting",
+    );
+    await expect(table).toHaveCount(0);
+  });
+}

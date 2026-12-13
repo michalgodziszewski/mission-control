@@ -1,3 +1,4 @@
+import type { Action, Tier } from "@/core/incident";
 import { computed, ref, onScopeDispose } from "vue";
 import {
   readIncident,
@@ -6,8 +7,18 @@ import {
   type Site,
 } from "@/core/incident";
 
+export type Attempt = { action: Action; completed: number; waiting: number };
+type SiteRecord = {
+  firstPrediction?: Tier;
+  attempts: Partial<Record<Action, Attempt>>;
+};
 export function useIncident() {
   const site = ref<Site>("north");
+  const records = ref<Record<Site, SiteRecord>>({
+    north: { attempts: {} },
+    south: { attempts: {} },
+  });
+  const record = computed(() => records.value[site.value]);
   const run = ref<Replay>();
   const decision = ref<Decision>();
   const second = ref(2);
@@ -22,9 +33,23 @@ export function useIncident() {
     clearTimeout(timer);
     playing.value = false;
   }
+  function show(tick: number) {
+    second.value = tick;
+    if (tick !== 4 || !decision.value || !run.value || !current.value) return;
+    const { action, prediction } = decision.value;
+    record.value.firstPrediction ??= prediction;
+    record.value.attempts[action] = {
+      action,
+      waiting: current.value.waiting,
+      completed: run.value.frames.reduce(
+        (sum, frame) => sum + frame.store.completed,
+        0,
+      ),
+    };
+  }
   function inspect(tick: number) {
     stop();
-    second.value = tick;
+    show(tick);
   }
   function step() {
     const last = run.value?.frames.length ?? 2;
@@ -36,7 +61,7 @@ export function useIncident() {
     playing.value = true;
     timer = setTimeout(
       () => {
-        second.value++;
+        show(second.value + 1);
         if (second.value === last) stop();
         else play();
       },
@@ -75,6 +100,7 @@ export function useIncident() {
   });
   void load(site.value);
   return {
+    record,
     site,
     run,
     decision,

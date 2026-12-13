@@ -142,5 +142,18 @@
     "hint": "Select a node for details",
     "jump": "Skip to incident",
     "outcome": "Outcome"
+  },
+  "debrief": {
+    "correct": "Diagnosis confirmed",
+    "rethink": "Revisit the evidence",
+    "original": "First prediction",
+    "actual": "Limiting tier",
+    "store": "At handover the replicas forwarded all arrivals. The datastore took in {received} requests per second and completed {processed}. The gap explains the growing queue at the store.",
+    "app": "At handover the gateway could forward only {processed} of {received} arrivals per second. The datastore finished everything it received. The backlog was upstream of the replicas.",
+    "compare": "Your runs at second four",
+    "done": "Finished",
+    "transfer": "Investigate {name}",
+    "try": "Try the other action here to compare your results.",
+    "balance": "Since your decision, {received} requests arrived and {completed} finished. The queue went from {before} to {after}."
   }
 }

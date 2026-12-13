@@ -12,11 +12,13 @@ import {
 import type { Action, Tier, Site, Decision } from "@/core/incident";
 import { useIncident } from "./useIncident";
 import ServiceMap from "./ServiceMap.vue";
+import IncidentDebrief from "./IncidentDebrief.vue";
 import IncidentTimeline from "./IncidentTimeline.vue";
 const emit = defineEmits<{ back: [] }>();
 const { t, n } = useI18n();
 const {
   site,
+  record,
   run,
   decision,
   second,
@@ -39,6 +41,24 @@ const status = useTemplateRef<HTMLDivElement>("status");
 const time = computed(() =>
   t("incident.time", { value: n(second.value, "clock") }),
 );
+const handover = computed(() => run.value?.frames.at(1));
+const balance = computed(() => {
+  const before = run.value?.frames.at(1);
+  if (second.value !== 4 || !before || !current.value || !run.value) return "";
+  const tail = run.value.frames.slice(2);
+  return t("debrief.balance", {
+    received: n(
+      tail.reduce((sum, f) => sum + f.gateway.received, 0),
+      "count",
+    ),
+    completed: n(
+      tail.reduce((sum, f) => sum + f.store.completed, 0),
+      "count",
+    ),
+    before: n(before.waiting, "count"),
+    after: n(current.value.waiting, "count"),
+  });
+});
 const selectable = computed(() => !decision.value && second.value === 2);
 onMounted(() => title.value?.focus());
 async function request(target: Site, choice?: Decision) {
@@ -178,6 +198,22 @@ function submit() {
             <p v-if="second === 4">
               {{ t("incident.result", { count: n(current.waiting, "count") }) }}
             </p>
+            <p v-if="balance" class="balance">{{ balance }}</p>
+            <IncidentDebrief
+              v-if="
+                second === 4 &&
+                run.diagnosis &&
+                record.firstPrediction &&
+                handover
+              "
+              :handover="handover"
+              :attempts="record.attempts"
+              :prediction="decision.prediction"
+              :first-prediction="record.firstPrediction"
+              :diagnosis="run.diagnosis"
+              :site="site"
+              @transfer="request"
+            />
             <button type="button" class="primary" @click="request(site)">
               <RotateCcw :size="16" />{{ t("incident.reset") }}
             </button>
@@ -410,5 +446,10 @@ small {
   .map {
     grid-column: 1;
   }
+}
+
+.balance {
+  margin-top: 8px;
+  color: #dfeafa;
 }
 </style>

@@ -182,3 +182,54 @@ test("unmount cancels an outstanding request", async () => {
   view.unmount();
   expect(signal?.aborted).toBe(true);
 });
+
+test.each(["north", "south"] as const)(
+  "only completed alternatives unlock the comparison at %s",
+  async (site) => {
+    const next = site === "north" ? "south" : "north";
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(fixture("north")));
+    if (site === "south")
+      request.mockResolvedValueOnce(Response.json(fixture(site)));
+    for (const action of ["scale", "scale", "restore"] as const) {
+      request.mockResolvedValueOnce(Response.json(fixture(site, action)));
+      if (action === "scale")
+        request.mockResolvedValueOnce(Response.json(fixture(site)));
+    }
+    request.mockResolvedValueOnce(Response.json(fixture(next)));
+    vi.stubGlobal("fetch", request);
+    await start();
+    if (site === "south") {
+      await click("South");
+      await screen.findByText("Where is the limit?");
+    }
+    for (const action of ["scale", "scale", "restore"] as const) {
+      await click(action === "scale" ? "Application" : "Datastore");
+      await fireEvent.click(
+        screen.getByText(
+          action === "scale" ? "Add a replica" : "Restore datastore",
+        ),
+      );
+      await click("Run intervention");
+      await screen.findByText("Intervention at T+00:03");
+      await click("Step");
+      expect(
+        screen.getByText("First prediction").nextElementSibling?.textContent,
+      ).toBe("Application");
+      if (action === "scale") {
+        expect(screen.queryByRole("table")).toBeNull();
+        await click("Try again");
+        await screen.findByText("Where is the limit?");
+      }
+    }
+    const comparison = screen.getByRole("table", {
+      name: "Your runs at second four",
+    });
+    expect(comparison.textContent).toContain(site === "north" ? "400" : "360");
+    expect(comparison.textContent).toContain("240");
+    await click(site === "north" ? "Investigate South" : "Investigate North");
+    await screen.findByText("Where is the limit?");
+    expect(screen.queryByRole("table")).toBeNull();
+  },
+);
