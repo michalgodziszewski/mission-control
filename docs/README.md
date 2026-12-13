@@ -17,4 +17,5 @@ capacity to assign for the next two seconds. The clock advances only on a decisi
 1. [Trace the architecture](architecture.md) from the browser to the C# model.
 2. [Read the domain tests](../tests/MissionControl.Domain.Tests/SimulationStateTests.cs)
    to see how the simulation handles a step.
-3. [Run the checks](../README.md#run-the-test-suites) with the host stopped.
+3. [Replay the API examples](api.md) while the host is running.
+4. [Run the checks](../README.md#run-the-test-suites) with the host stopped.
