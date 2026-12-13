@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ clear: boolean }>();
+const { clear } = defineProps<{ clear: boolean }>();
 </script>
 
 <template>

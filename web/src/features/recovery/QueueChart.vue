@@ -4,38 +4,60 @@ import type { Sample } from "@/core/recovery";
 import { useI18n } from "vue-i18n";
 const { t, n: format } = useI18n();
 
-const props = defineProps<{ samples: Sample[] }>();
-const latest = computed(() => props.samples.at(-1));
-const path = computed(
-  () =>
-    "M0 100 " +
-    props.samples
-      .map((row) => "L" + row.second * 25 + " " + (100 - row.waiting))
-      .join(" "),
+const { samples } = defineProps<{ samples: readonly Sample[] }>();
+
+const seconds = [0, 1, 2, 3, 4];
+const duration = seconds.length - 1;
+const horizontal = (second: number) => (second * 100) / duration;
+const ticks = seconds.map((second) => ({
+  second,
+  left: horizontal(second) + "%",
+}));
+const levels = [0, 20, 40, 60, 80, 100].map((value) => ({
+  value,
+  bottom: value + "%",
+}));
+const points = computed(() =>
+  samples.map(({ second, waiting }) => {
+    const x = horizontal(second);
+    return {
+      second,
+      waiting,
+      position: { left: x + "%", bottom: waiting + "%" },
+      segment: "L" + x + " " + (100 - waiting),
+    };
+  }),
 );
+const latest = computed(() => points.value.at(-1));
+const path = computed(() =>
+  ["M0 100", ...points.value.map((point) => point.segment)].join(" "),
+);
+const area = computed(() => path.value + " V100 Z");
 </script>
 
 <template>
   <figure :aria-label="t('recovery.chart')">
     <div class="plot">
       <div
-        v-for="n in [0, 20, 40, 60, 80, 100]"
-        :key="n"
+        v-for="level in levels"
+        :key="level.value"
         class="grid-row"
-        :style="{ bottom: n + '%' }"
+        :style="{ bottom: level.bottom }"
       >
-        <span>{{ format(n, "count") }}</span>
+        <span>{{ format(level.value, "count") }}</span>
       </div>
       <div
-        v-for="n in [0, 1, 2, 3, 4]"
-        :key="n"
+        v-for="tick in ticks"
+        :key="tick.second"
         class="tick"
-        :style="{ left: n * 25 + '%' }"
+        :style="{ left: tick.left }"
       >
-        <span>{{ t("recovery.seconds", { value: format(n, "count") }) }}</span>
+        <span>{{
+          t("recovery.seconds", { value: format(tick.second, "count") })
+        }}</span>
       </div>
       <svg
-        :class="{ reveal: samples.length === 4 }"
+        :class="{ reveal: samples.length === duration }"
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
         aria-hidden="true"
@@ -46,7 +68,7 @@ const path = computed(
             <stop offset="1" stop-color="currentColor" stop-opacity=".012" />
           </linearGradient>
         </defs>
-        <path :d="path + ' V100 Z'" fill="url(#shade)" />
+        <path :d="area" fill="url(#shade)" />
         <path
           :d="path"
           stroke="currentColor"
@@ -59,15 +81,15 @@ const path = computed(
       <div
         v-if="latest"
         class="cursor"
-        :style="{ left: latest.second * 25 + '%' }"
+        :style="{ left: latest.position.left }"
       ></div>
       <div
-        v-for="row in samples"
-        :key="row.second"
+        v-for="point in points"
+        :key="point.second"
         class="point"
-        :style="{ left: row.second * 25 + '%', bottom: row.waiting + '%' }"
+        :style="point.position"
       >
-        <span>{{ format(row.waiting, "count") }}</span>
+        <span>{{ format(point.waiting, "count") }}</span>
       </div>
     </div>
     <div class="sr">
@@ -106,13 +128,13 @@ figure {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 34px 22px 43px 39px;
+  padding: 18px 18px 32px 32px;
 }
 .plot {
   position: relative;
   flex: 1;
-  min-height: 158px;
-  font: 12px var(--mono);
+  min-height: 108px;
+  font: 10px var(--mono);
   color: var(--signal);
 }
 .grid-row,
@@ -178,12 +200,12 @@ svg {
     0 0 17px currentColor;
 }
 .point:last-child span {
-  font-size: 14px;
+  font-size: 11px;
   background: var(--signal);
   color: #10151d;
   border-radius: 4px;
   padding: 3px 8px;
-  bottom: 16px;
+  bottom: 10px;
 }
 .reveal {
   animation: draw 0.5s ease-out;
@@ -196,17 +218,17 @@ svg {
     clip-path: inset(-5px);
   }
 }
-@media (max-width: 600px) {
+@media (min-width: 601px) {
   figure {
-    padding: 18px 18px 32px 32px;
+    padding: 34px 22px 43px 39px;
   }
   .plot {
-    min-height: 108px;
-    font-size: 10px;
+    min-height: 158px;
+    font-size: 12px;
   }
   .point:last-child span {
-    font-size: 11px;
-    bottom: 10px;
+    font-size: 14px;
+    bottom: 16px;
   }
 }
 </style>

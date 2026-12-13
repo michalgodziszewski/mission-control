@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/vue";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/vue";
 import { loadI18n } from "@/core/i18n";
 import App from "./App.vue";
 
@@ -129,3 +135,50 @@ test("a pending choice blocks a second decision and unmount aborts it", async ()
   view.unmount();
   expect(pending?.aborted).toBe(true);
 });
+
+test.each([
+  {
+    choice: /Match demand/,
+    capacity: 100,
+    backlog: [80, 80],
+    outcome: "Backlog remains",
+  },
+  {
+    choice: /Add capacity/,
+    capacity: 140,
+    backlog: [40, 0],
+    outcome: "Queue cleared",
+  },
+])(
+  "the history follows the $capacity req/s decision and reset",
+  async ({ choice, capacity, backlog, outcome }) => {
+    const result = backlog.map((waiting, index) => ({
+      second: index + 3,
+      arrivals: 100,
+      capacity,
+      completed: capacity,
+      waiting,
+    }));
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json(initial))
+        .mockResolvedValueOnce(Response.json([...initial, ...result]))
+        .mockResolvedValueOnce(Response.json(initial)),
+    );
+    render(App, { global: { plugins: [await loadI18n()] } });
+    const history = () =>
+      within(screen.getByRole("table", { name: "Queue history" }))
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell").at(-1)?.textContent);
+    await screen.findByText("Overloaded");
+    await fireEvent.click(screen.getByRole("button", { name: choice }));
+    await screen.findByRole("heading", { name: outcome });
+    expect(history()).toEqual(["40", "80", ...backlog.map(String)]);
+    await fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
+    await screen.findByText("Overloaded");
+    expect(history()).toEqual(["40", "80"]);
+  },
+);
