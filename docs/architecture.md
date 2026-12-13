@@ -18,83 +18,71 @@ value containing elapsed seconds, requests still waiting and completions in the 
 second. The library has no package dependencies, wall clock, background loop or
 external I/O. Tests exercise it directly.
 
-## Local recovery screen
+## Follow one click
 
-With Node 24 and the .NET 10 SDK installed, run the following from the repository root.
+[Run the game](../README.md#play-offline) and choose **Add capacity**.
+The host serves the compiled Vue app and the API on the same loopback
+origin. The build copies `web/dist` into the host output under `wwwroot`.
 
-```sh
-npm ci --prefix web
-npm test --prefix web
-npm run build --prefix web
-dotnet restore MissionControl.slnx --locked-mode
-dotnet run --project src/MissionControl.Host --no-restore
+```mermaid
+sequenceDiagram
+    actor P as Player
+    participant V as Vue
+    participant H as Local host
+    participant D as Domain
+    P->>V: Add capacity
+    V->>H: GET /api/recovery?capacity=140
+    H->>D: Start from an empty queue
+    loop Each capacity in 60, 60, 140, 140
+        H->>D: AdvanceOneSecond(100, capacity)
+        D-->>H: New snapshot
+    end
+    H-->>V: Four JSON samples
+    V-->>P: Chart and history (40, 80, 40, 0)
+    P->>V: Try again
+    V->>H: GET /api/recovery
+    H->>D: Replay two steps from empty
+    D-->>H: Snapshots after each step
+    H-->>V: Two JSON samples
+    V-->>P: Chart and history (40, 80)
 ```
 
-Open [Checkout overload](http://127.0.0.1:5186/). The host build copies the compiled
-Vue app from `web/dist` into its output directory. Rebuild the client before restarting
-the host after UI edits. The same origin serves both the app and recovery API.
+### Trace the same sequence in source
 
-Choose 100 requests per second, inspect the queue, then select **Try again** and
-choose 140. Each run starts with the same two seconds of overload. The TypeScript
-client validates samples with Zod. Vue draws the chart and updates the illustration
-from those samples. Only one request can run at a time. If the connection fails,
-**Retry request** repeats the last choice.
+1. [RecoveryControls](../web/src/features/recovery/RecoveryControls.vue)
+   emits the chosen rate. [RecoveryScreen](../web/src/features/recovery/RecoveryScreen.vue)
+   passes 140 to [useRecovery](../web/src/features/recovery/useRecovery.ts).
+   It remembers the choice and prevents overlapping reads.
+2. [fetchSamples](../web/src/core/recovery.ts) requests
+   `GET /api/recovery?capacity=140`. [RecoveryEndpoints](../src/MissionControl.Host/RecoveryEndpoints.cs)
+   maps a valid choice to [RecoveryExperiment.Run](../src/MissionControl.Host/RecoveryExperiment.cs).
+3. The host creates an empty snapshot and calls the domain four times with
+   100 arrivals and capacities 60, 60, 140 and 140. Each new snapshot
+   becomes the next input. The host returns a read-only series as JSON.
+4. The client checks the response with Zod. Vue updates
+   [QueueChart](../web/src/features/recovery/QueueChart.vue) and its accessible
+   history from the same samples. Waiting counts are 40, 80, 40 and 0.
+5. **Try again** emits reset. The screen calls `choose()` without a rate.
+   The host receives `GET /api/recovery` and computes only the two opening
+   steps from empty. Both views return to 40 and 80.
 
-The chart includes a table for screen readers. Reduced motion disables animation.
-Fonts and icons ship locally. The service listens only on this computer.
+### What changes on a retry?
 
-## Local recovery API
+A failed read preserves the previous samples. **Retry request** calls
+`reload()` with the last choice. A rejected capacity offers **Try again**
+instead. The client sets an eight-second request deadline and aborts
+pending work when the component scope ends. Neither operation advances
+the simulation.
 
-From the repository root, run these commands with the .NET 10 SDK.
+## Replay without a browser
 
-```sh
-dotnet restore MissionControl.slnx --locked-mode
-dotnet run --project src/MissionControl.Host --no-restore
-```
+The host owns the input sequence. The domain owns the [queue arithmetic](simulation.md).
+A caller can keep the snapshot at second two and try different inputs
+without mutating it. Rendering speed never enters the calculation.
 
-Open [the initial samples](http://127.0.0.1:5186/api/recovery). The ASP.NET Core
-host listens on IPv4 loopback. Stop it with Ctrl+C. Each GET starts from a fresh
-snapshot, feeds the scenario inputs to the domain and returns a JSON array in time
-order. Requests share no session or mutable state.
-
-| GET path | Seconds returned | Waiting requests at each step |
-|---|---|---|
-| `/api/recovery` | 1–2 | 40, 80 |
-| `/api/recovery?capacity=100` | 1–4 | 40, 80, 80, 80 |
-| `/api/recovery?capacity=140` | 1–4 | 40, 80, 40, 0 |
-
-Each sample describes one simulated second. The first sample looks like this.
-
-```json
-{"second":1,"arrivals":100,"capacity":60,"completed":60,"waiting":40}
-```
-
-The optional capacity applies to seconds 3 and 4. An empty, repeated or unsupported
-capacity returns HTTP 400 with a message in `errors.capacity`. The client can retry by
-requesting the initial samples again. Run `dotnet test MissionControl.slnx --no-restore`
-after restore to exercise both the domain and HTTP contract.
-
-## Why recovery takes time
-
-Each call to `AdvanceOneSecond(arrivals, capacity)` admits new requests before processing
-the queue. Capacity is the maximum number of requests that can finish in this second.
-Unused capacity expires. The parameterless call supplies zero for both inputs.
-
-| Second | Arrivals | Capacity | Completed | Waiting at end |
-|---|---|---|---|---|
-| 1 | 100 | 60 | 60 | 40 |
-| 2 | 100 | 60 | 60 | 80 |
-| 3 | 100 | 140 | 140 | 40 |
-| 4 | 100 | 140 | 140 | 0 |
-
-At 140 requests per second, 40 slots per second are available to reduce the backlog.
-Restoring capacity to 100 instead would leave 80 waiting at the end of each second.
-The [tests](../tests/MissionControl.Domain.Tests/SimulationStateTests.cs) replay the
-first sequence and check that every request is accounted for at each step.
-
-This model counts requests in a single queue. It has no timeouts, drops or queue limit.
-It does not track individual wait times. Negative inputs are rejected. If the total
-before processing exceeds a signed 64-bit counter, the step throws an overflow exception.
+The parameterless step supplies zero arrivals and zero capacity.
+Negative inputs are rejected. Checked arithmetic throws on overflow of
+the signed 64-bit counters. See the [replay and boundary tests](../tests/MissionControl.Domain.Tests/SimulationStateTests.cs).
 
 ## Planned boundaries
 
