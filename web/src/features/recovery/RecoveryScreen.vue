@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onScopeDispose, nextTick, useTemplateRef } from "vue";
-import { Clock3, Activity } from "@lucide/vue";
+import { Clock3, Activity, Network } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import type { Capacity, Sample } from "@/core/recovery";
 import IncidentLog from "./IncidentLog.vue";
@@ -10,6 +10,7 @@ import RecoveryGuide from "./RecoveryGuide.vue";
 import RecoveryTelemetry from "./RecoveryTelemetry.vue";
 import { useRecovery } from "./useRecovery";
 
+const emit = defineEmits<{ next: [] }>();
 const { t, n } = useI18n();
 const {
   data: samples,
@@ -91,7 +92,11 @@ async function choose(choice?: Capacity | "retry") {
         </svg>
         {{ t("app.name") }}
       </div>
-      <RecoveryGuide />
+      <div class="row">
+        <button class="next" type="button" @click="emit('next')">
+          <Network :size="16" />{{ t("incident.next") }}</button
+        ><RecoveryGuide />
+      </div>
     </div>
   </header>
   <main id="simulation" tabindex="-1" class="wrap" :class="{ clear }">
@@ -363,6 +368,32 @@ footer {
 @media (width < 881px) {
   .trend {
     order: 1;
+  }
+}
+
+.next {
+  color: var(--mint);
+  font-size: 13px;
+  border: 1px solid #58ebc65c;
+  padding: 0 12px;
+  border-radius: 8px;
+  margin-right: 12px;
+}
+
+.next:hover {
+  background: #113237;
+}
+
+@media (width < 661px) {
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .next {
+    padding: 0 8px;
+    margin-right: 2px;
+    font-size: 12px;
   }
 }
 </style>
