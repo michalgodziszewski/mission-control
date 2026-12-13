@@ -155,5 +155,20 @@
     "transfer": "Investigate {name}",
     "try": "Try the other action here to compare your results.",
     "balance": "Since your decision, {received} requests arrived and {completed} finished. The queue went from {before} to {after}."
+  },
+  "office": {
+    "tour": "Office",
+    "close": "Exit tour",
+    "title": "Building tour",
+    "labels": ["Plaza", "Reception", "Operations", "Equipment"],
+    "brand": "MISSION CONTROL",
+    "reception": "RECEPTION",
+    "operations": "OPERATIONS",
+    "equipment": "EQUIPMENT",
+    "lift": "LIFT",
+    "stairs": "STAIRS",
+    "entry": "ENTER",
+    "fail": "3D unavailable. Return to the incidents or enable WebGL 2.",
+    "views": "Preview locations"
   }
 }

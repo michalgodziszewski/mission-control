@@ -10,7 +10,7 @@ import RecoveryGuide from "./RecoveryGuide.vue";
 import RecoveryTelemetry from "./RecoveryTelemetry.vue";
 import { useRecovery } from "./useRecovery";
 
-const emit = defineEmits<{ next: [] }>();
+const emit = defineEmits<{ tour: []; next: [] }>();
 const { t, n } = useI18n();
 const {
   data: samples,
@@ -93,6 +93,9 @@ async function choose(choice?: Capacity | "retry") {
         {{ t("app.name") }}
       </div>
       <div class="row">
+        <button type="button" class="next" @click="emit('tour')">
+          {{ t("office.tour") }}
+        </button>
         <button class="next" type="button" @click="emit('next')">
           <Network :size="16" />{{ t("incident.next") }}</button
         ><RecoveryGuide />
