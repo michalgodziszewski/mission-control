@@ -7,7 +7,7 @@
     "close": "Close guide",
     "intro": "Checkout received 100 requests per second but could only process 60. You take over after two seconds.",
     "goal": "Empty the queue by second four. Pick a capacity and inspect the next two seconds. Try again to compare decisions.",
-    "help": "Queue depth counts requests still waiting. Incoming, capacity and completed are rates for the latest second.",
+    "help": "Select an incident log entry to inspect a second. Queue depth counts waiting requests. Incoming, capacity and completed are rates for that second.",
     "local": "Local simulation",
     "step": "Time step  1s"
   },
@@ -46,7 +46,7 @@
     "again": "Try again",
     "decision": "Your decision",
     "choose": "Set recovery capacity",
-    "prompt": "Choose how many requests Checkout can process each second.",
+    "prompt": "Empty the queue by second four. Choose the processing rate for the next two seconds.",
     "match": "Match demand",
     "add": "Add capacity",
     "status": "Second {second}. {waiting} requests waiting. {result}",
@@ -55,5 +55,18 @@
     "second": "Second",
     "seconds": "{value}s",
     "pending": "Waiting"
+  },
+  "dashboard": {
+    "flow": "Request flow",
+    "log": "Incident log",
+    "hint": "Select a second to inspect",
+    "rising": "Queue growing",
+    "falling": "Queue draining",
+    "steady": "Queue holding",
+    "empty": "Queue empty",
+    "review": "Reviewing {time}",
+    "waiting": "{count} waiting",
+    "inspect": "Inspect second {second}, {event}, {count} waiting",
+    "now": "Incident time"
   }
 }

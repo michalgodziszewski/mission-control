@@ -2,7 +2,10 @@
 import { computed } from "vue";
 import type { Sample } from "@/core/recovery";
 import { useI18n } from "vue-i18n";
-const { samples } = defineProps<{ samples: readonly Sample[] }>();
+const { samples, selected } = defineProps<{
+  selected: number;
+  samples: readonly Sample[];
+}>();
 
 const { t, n: format } = useI18n();
 
@@ -28,7 +31,9 @@ const points = computed(() =>
     };
   }),
 );
-const latest = computed(() => points.value.at(-1));
+const latest = computed(() =>
+  points.value.find((point) => point.second === selected),
+);
 const path = computed(() =>
   ["M0 100", ...points.value.map((point) => point.segment)].join(" "),
 );
@@ -87,6 +92,7 @@ const area = computed(() => path.value + " V100 Z");
         v-for="point in points"
         :key="point.second"
         class="point"
+        :class="{ active: point.second === selected }"
         :style="point.position"
       >
         <span>{{ format(point.waiting, "count") }}</span>
@@ -205,14 +211,14 @@ svg {
   background: #101723;
 }
 
-.point:last-child {
+.point.active {
   background: currentcolor;
   box-shadow:
     0 0 0 6px color-mix(in srgb, currentcolor 15%, transparent),
     0 0 17px currentcolor;
 }
 
-.point:last-child span {
+.point.active span {
   font-size: 11px;
   background: var(--signal);
   color: #10151d;
@@ -237,15 +243,15 @@ svg {
 
 @media (width >= 601px) {
   figure {
-    padding: 34px 22px 43px 39px;
+    padding: 26px 20px 38px 34px;
   }
 
   .plot {
-    min-height: 158px;
+    min-height: 128px;
     font-size: 12px;
   }
 
-  .point:last-child span {
+  .point.active span {
     font-size: 14px;
     bottom: 16px;
   }

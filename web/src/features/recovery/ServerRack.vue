@@ -3,7 +3,7 @@ const { clear } = defineProps<{ clear: boolean }>();
 </script>
 
 <template>
-  <svg class="rack" viewBox="0 0 440 174" aria-hidden="true" :class="{ clear }">
+  <svg class="rack" viewBox="0 0 800 174" aria-hidden="true" :class="{ clear }">
     <defs>
       <pattern id="grid" width="48" height="24" patternUnits="userSpaceOnUse">
         <path
@@ -27,7 +27,7 @@ const { clear } = defineProps<{ clear: boolean }>();
       </radialGradient>
       <path
         id="wire"
-        d="M-20 112 78 63H110L166 91M8 175 91 133H120L165 110M274 89L326 63H362L462 113M269 107L335 140H368L446 179"
+        d="M132 100 H212 L252 120 H400 H548 L588 100 H668"
         fill="none"
       />
       <g id="unit">
@@ -79,22 +79,72 @@ const { clear } = defineProps<{ clear: boolean }>();
           />
         </g>
       </g>
+      <g id="base">
+        <path
+          d="M-69 0 0-34 69 0V10L0 44-69 10Z"
+          fill="#16293a"
+          stroke="#477184"
+        />
+        <path d="M-69 0 0-34 69 0 0 34Z" fill="#1e3d4c" stroke="#83ccdc" />
+        <path
+          d="M-61 0 0-30 61 0 0 30Z"
+          fill="#102231"
+          stroke="currentColor"
+          class="glow"
+        />
+      </g>
+      <g id="packet">
+        <path
+          d="M-42 0 0-21 42 0V6L0 27-42 6Z"
+          fill="#155962"
+          stroke="#4aa5a9"
+        />
+        <path d="M-42 0 0-21 42 0 0 21Z" fill="#225664" stroke="#90ffea" />
+        <path
+          d="M-19 -3 0-12 21-2M-19 3 2-7M-9 7 11-3"
+          stroke="#77ffe3"
+          stroke-width="2"
+          fill="none"
+        />
+      </g>
     </defs>
-    <rect width="440" height="174" fill="url(#halo)" />
-    <rect width="440" height="174" fill="url(#grid)" opacity=".7" />
-    <use href="#wire" stroke="#65839a" stroke-width="1" />
-    <use
-      href="#wire"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-dasharray="10 42"
-      class="pulse glow"
-    />
-    <g v-for="x in [78, 362]" :key="x">
-      <circle :cx="x" cy="63" r="5" fill="#13202b" stroke="currentColor" />
-      <circle :cx="x" cy="63" r="2" fill="currentColor" class="glow" />
+    <rect width="800" height="174" fill="url(#halo)" />
+    <rect width="800" height="174" fill="url(#grid)" opacity=".55" />
+    <g class="ends">
+      <use href="#wire" stroke="#447281" stroke-width="2" />
+      <use
+        href="#wire"
+        stroke="currentColor"
+        stroke-width="3"
+        stroke-dasharray="14 38"
+        class="pulse glow"
+      />
+      <g transform="translate(132 100)">
+        <use href="#base" />
+        <use href="#packet" y="-14" />
+        <use href="#packet" y="-30" />
+        <use href="#packet" y="-46" />
+      </g>
+      <g transform="translate(668 100)">
+        <use href="#base" />
+        <path
+          d="M-34 -34 0-54 34-34V5L0 25-34 5Z"
+          fill="#183c48"
+          stroke="#5bddcb"
+          stroke-width="2"
+        />
+        <path d="M-34 -34 0-54 34-34 0-14Z" fill="#32717a" stroke="#8affda" />
+        <path d="M0-14V25" stroke="#61b2b4" />
+        <path
+          d="M-26-10 -18 3-7-10"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="4"
+          class="glow"
+        />
+      </g>
     </g>
-    <g transform="translate(220 52)">
+    <g transform="translate(400 49)">
       <path d="M-85 68 0 25 85 68 0 111Z" fill="#091320" stroke="#49738c" />
       <path
         d="M-77 68 0 30 77 68 0 106Z"
@@ -121,6 +171,7 @@ const { clear } = defineProps<{ clear: boolean }>();
   color: var(--amber);
 }
 
+.ends,
 .clear {
   color: var(--mint);
 }

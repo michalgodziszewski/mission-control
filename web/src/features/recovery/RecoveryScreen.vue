@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef } from "vue";
-import { Clock3 } from "@lucide/vue";
+import { computed, ref, nextTick, useTemplateRef } from "vue";
+import { Clock3, Activity } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
-import type { Capacity } from "@/core/recovery";
+import type { Capacity, Sample } from "@/core/recovery";
+import IncidentLog from "./IncidentLog.vue";
+import QueueChart from "./QueueChart.vue";
 import RecoveryControls from "./RecoveryControls.vue";
 import RecoveryGuide from "./RecoveryGuide.vue";
 import RecoveryTelemetry from "./RecoveryTelemetry.vue";
@@ -13,6 +15,12 @@ const { data: samples, error, isLoading: busy, run, reload } = useRecovery();
 const controls =
   useTemplateRef<InstanceType<typeof RecoveryControls>>("controls");
 const latest = computed(() => samples.value.at(-1));
+const selection = ref<Sample>();
+const reading = computed(() =>
+  selection.value && samples.value.includes(selection.value)
+    ? selection.value
+    : latest.value,
+);
 const clear = computed(() => latest.value?.waiting === 0);
 const outcome = computed(() => {
   if (samples.value.length !== 4) return null;
@@ -66,12 +74,17 @@ async function choose(choice?: Capacity | "retry") {
         <h1>{{ t("recovery.title") }}</h1>
       </div>
       <div v-if="latest" class="timer">
-        <Clock3 :size="18" />
+        <span class="sr">{{ t("dashboard.now") }}</span><Clock3 :size="18" />
         {{ t("recovery.time", { second: n(latest.second, "clock") }) }}
       </div>
     </section>
     <div class="layout">
-      <RecoveryTelemetry :samples="samples" :busy="busy" :failed="!!error" />
+      <RecoveryTelemetry
+        :reading="reading"
+        :reviewing="reading !== latest"
+        :busy="busy"
+        :failed="!!error"
+      />
       <RecoveryControls
         ref="controls"
         :busy="busy"
@@ -82,6 +95,16 @@ async function choose(choice?: Capacity | "retry") {
         @choose="choose"
         @retry="choose('retry')"
         @reset="choose()"
+      />
+      <section v-if="reading" class="panel trend">
+        <h2><Activity :size="18" />{{ t("recovery.queue") }}</h2>
+        <QueueChart :samples="samples" :selected="reading.second" />
+      </section>
+      <IncidentLog
+        v-if="reading"
+        :samples="samples"
+        :selected="reading.second"
+        @inspect="selection = $event"
       />
     </div>
     <div class="sr" role="status">{{ announcement }}</div>
@@ -227,7 +250,7 @@ footer {
 
 @media (width >= 661px) {
   .bar {
-    height: 80px;
+    height: 68px;
   }
 
   .brand {
@@ -241,12 +264,12 @@ footer {
 
   .intro {
     position: static;
-    margin: clamp(34px, 6vh, 66px) 0 30px;
+    margin: 26px 0 22px;
   }
 
   h1 {
     margin-top: 12px;
-    font-size: clamp(38px, 4vw, 56px);
+    font-size: clamp(38px, 3.5vw, 48px);
   }
 
   .timer {
@@ -261,7 +284,7 @@ footer {
   }
 
   .panel {
-    border-radius: 18px;
+    border-radius: 14px;
   }
 
   footer {
@@ -272,7 +295,7 @@ footer {
 
 @media (width >= 881px) {
   .wrap {
-    width: min(1160px, 91%);
+    width: min(1240px, 91%);
   }
 
   .layout {
@@ -282,8 +305,26 @@ footer {
 
 @media (width >= 1081px) {
   .layout {
-    grid-template-columns: 1.66fr 1fr;
-    gap: 22px;
+    grid-template-columns: 1.85fr 1fr;
+    gap: 18px;
+  }
+}
+
+.trend {
+  display: flex;
+  flex-direction: column;
+  background: #101823;
+  padding: 18px 20px 0;
+  min-width: 0;
+}
+
+.trend h2 {
+  font-size: 17px;
+}
+
+@media (width < 881px) {
+  .trend {
+    order: 1;
   }
 }
 </style>

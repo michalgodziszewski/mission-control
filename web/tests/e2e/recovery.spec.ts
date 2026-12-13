@@ -99,3 +99,24 @@ test("keep the last reading and retry the failed decision", async ({
   );
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("inspect past readings without changing the decision", async ({
+  page,
+}) => {
+  const flow = page.getByRole("region", { name: "Queue telemetry" });
+  const first = page.getByRole("button", { name: /Inspect second 1/ });
+  await first.press("Enter");
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(flow).toContainText("40 waiting");
+  await page.getByRole("button", { name: /Add capacity/ }).click();
+  await expect(flow).toContainText("0 waiting");
+  await page
+    .getByRole("button", { name: /Inspect second 3, Queue draining/ })
+    .click();
+  await expect(flow).toContainText("Reviewing T+00:03");
+  await expect(flow).toContainText("40 waiting");
+  await expect(page.getByRole("status")).toContainText("Queue cleared");
+  await page.getByRole("button", { name: /Try again/ }).click();
+  await expect(flow).toContainText("80 waiting");
+  await expect(flow).not.toContainText("Reviewing");
+});

@@ -181,8 +181,18 @@ test.each([
     await fireEvent.click(screen.getByRole("button", { name: choice }));
     await screen.findByRole("heading", { name: outcome });
     expect(history()).toEqual(["40", "80", ...backlog.map(String)]);
+    const inspect = screen.getByRole("button", { name: /Inspect second 1/ });
+    await fireEvent.click(inspect);
+    expect(inspect.getAttribute("aria-pressed")).toBe("true");
+    const flow = within(
+      screen.getByRole("region", { name: "Queue telemetry" }),
+    );
+    expect(flow.getByText("Reviewing T+00:01")).toBeTruthy();
+    expect(flow.getByText("40 waiting")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain(outcome);
+    expect(fetch).toHaveBeenCalledTimes(2);
     await fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
-    await screen.findByText("Overloaded");
+    await flow.findByText("80 waiting");
     expect(history()).toEqual(["40", "80"]);
   },
 );
