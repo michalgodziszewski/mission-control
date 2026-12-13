@@ -75,3 +75,31 @@ sets the local Git hooks directory to `.husky`. If you already manage Git hooks,
 call `.husky/pre-commit` from your existing hook instead. A web change runs
 Prettier, both linters and TypeScript against the staged snapshot of the web app.
 Unstaged edits remain untouched. Fix issues and stage the changes again.
+
+## Play through recovery in Chromium
+
+After restoring dependencies, install Chromium once while online. Stop any
+running game first. Playwright starts and stops its own host on port 5186.
+Run the browser suite separately from other builds. Both Vite and the host
+use shared output directories, so overlapping builds can leave the host
+without an index page.
+
+```sh
+cd web
+npx playwright install chromium
+npm run test:e2e
+```
+
+The same three scenarios run at 1440 × 900 and on two emulated touch screens
+(390 × 844 and 360 × 800). The browser rejects external HTTP requests.
+
+| Player action | What to look for |
+| --- | --- |
+| Match demand, reset, then add capacity | At 100 req/s the queue stays at 80. Reset restores two samples. At 140 req/s the next readings are 40 and 0. |
+| Use the keyboard | The skip link focuses the simulation. Escape returns focus from the guide. After a decision, focus moves to Try again. |
+| Lose a request | The last valid reading stays visible. Retry sends the same decision to the local host and clears the queue. |
+
+Run `npm run test:e2e -- --project=small-phone` from `web` to isolate the
+narrowest screen. A failure triggers one retry with tracing. A flaky pass
+still fails the suite. Open the reported archive with
+`npx playwright show-trace <path-to-trace.zip>`.
