@@ -2,12 +2,9 @@ using MissionControl.Domain;
 
 namespace MissionControl.Host;
 
-internal sealed record RecoverySample(
-    long Second, int Arrivals, int Capacity, long Completed, long Waiting);
-
 internal static class RecoveryExperiment
 {
-    public static RecoverySample[] Run(int? recoveryCapacity = null)
+    public static IReadOnlyList<RecoverySample> Run(int? recoveryCapacity = null)
     {
         const int arrivals = 100;
         int[] capacities = recoveryCapacity is int chosen ? [60, 60, chosen, chosen] : [60, 60];
@@ -22,6 +19,6 @@ internal static class RecoveryExperiment
                 state.CompletedThisSecond, state.WaitingRequests);
         }
 
-        return samples;
+        return Array.AsReadOnly(samples);
     }
 }
