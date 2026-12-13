@@ -8,7 +8,7 @@ capacity to assign for the next two seconds. The clock advances only on a decisi
 
 1. [Install the game](../README.md#install-once) and [start the local host](../README.md#play-offline).
 2. Open **Field guide** in the game to review the objective and units.
-3. Pick one recovery action. Read the final queue depth, select **Try again**
+3. [Predict both outcomes](player-handbook.md). Pick one action, select **Try again**
    and test your other option. Which choice empties the queue by second four?
 
 ## Build
