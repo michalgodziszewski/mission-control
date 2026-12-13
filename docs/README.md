@@ -1,8 +1,9 @@
 # Mission Control field guide
 
 **Incident 01 · Checkout overload**
-You take over at second two. Choose how much
-capacity to assign for the next two seconds. The clock advances only on a decision.
+
+You take over at second two. Choose how much capacity to assign
+for the next two seconds. The clock advances only on a decision.
 
 ## Play
 
@@ -18,4 +19,5 @@ capacity to assign for the next two seconds. The clock advances only on a decisi
 2. [Read the domain tests](../tests/MissionControl.Domain.Tests/SimulationStateTests.cs)
    to see how the simulation handles a step.
 3. [Replay the API examples](api.md) while the host is running.
-4. [Run the checks](../README.md#run-the-test-suites) with the host stopped.
+4. [Run the checks](../CONTRIBUTING.md#run-the-test-suites) with the host stopped.
+5. [Design a third choice](../CONTRIBUTING.md#exercise-for-a-third-capacity) as a contributor exercise.
