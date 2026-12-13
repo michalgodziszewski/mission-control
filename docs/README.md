@@ -13,6 +13,11 @@ for the next two seconds. The clock advances only on a decision.
    and test your other option. Which choice empties the queue by second four?
 4. [Account for every request](simulation.md) after you play.
 
+## Incident 02 · Find the bottleneck
+
+[Investigate North and South](incident-02.md). Both sites report 80 waiting.
+Which reading would tell you whether another application replica will help?
+
 ## Build
 
 1. [Trace the architecture](architecture.md) from the browser to the C# model.

@@ -1,4 +1,4 @@
-# Recovery API
+# Checkout APIs
 
 [Field guide](README.md) · [Request flow](architecture.md) · [Queue arithmetic](simulation.md)
 
@@ -74,3 +74,40 @@ The [HTTP tests](../tests/MissionControl.Host.Tests/RecoveryTests.cs) also
 exercise a 500 response using a test-only exception. The production error
 handler keeps exception details out of the problem body. No public failure
 route is required.
+
+## Incident 02
+
+Each **GET /api/incident** replays one site from the start through the requested
+second. Use each parameter once. Names and values below use lowercase.
+
+```sh
+api=http://127.0.0.1:5186/api
+curl -i "$api/incident?version=1&site=north&tick=2"
+curl -i "$api/incident?version=1&site=north&tick=4&prediction=application&action=restore"
+curl -i "$api/incident?version=1&site=south&tick=4&prediction=application&action=scale"
+curl -i "$api/incident?version=1&site=south&tick=3"
+```
+
+- Send version `1`, site `north` or `south` and tick `1` through `4`.
+- At ticks 1 and 2 omit both decision fields. At ticks 3 and 4 include
+  `prediction=application` or `prediction=datastore` and `action=scale`
+  or `action=restore`. Only the action changes capacity.
+- A 200 response contains `version`, `site`, `seed` (71), `frames` and
+  `diagnosis`. Frames are ordered by `second`. Each includes total `waiting`,
+  node readings under `gateway`, `replicas` and `store`, plus directed
+  `links` with `from`, `to` and `requests`. Counts describe one interval.
+  Waiting is the backlog at the end of that interval.
+
+| Example | Status | Expected result |
+| --- | ---: | --- |
+| North handover | 200 | `frames[1].store.waiting` is 80. Diagnosis stays null through tick 3. |
+| North restore | 200 | Waiting falls to 0. Diagnosis is `datastore` despite the prediction. |
+| South scale | 200 | Waiting falls to 40. Diagnosis is `application`. |
+| South without a decision | 400 | `code` is `INVALID_DECISION`. |
+
+A 400 response uses `application/problem+json`. Read the top-level `code`.
+Queries longer than 160 characters including the leading question mark yield
+`QUERY_TOO_LONG`. Unknown or repeated keys yield `INVALID_QUERY`. Check the
+required fields for `UNSUPPORTED_VERSION`, `INVALID_SITE` or `INVALID_TICK`.
+Decision fields sent before tick 3 yield `EARLY_DECISION`. Missing or
+unsupported decision values after handover yield `INVALID_DECISION`.

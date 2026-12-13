@@ -124,3 +124,19 @@ to empty the queue, while the game gives you only two.
       Update or retire this exercise if its proposed behavior ships.
 - [ ] Review the public diff for credentials, private paths and unrelated files.
       Include the checks run and any remaining gaps in the pull request.
+
+## Extend Incident 02
+
+Start with a trace like the [two site examples](docs/incident-02.md).
+Write down the opening evidence, the decision tick and each expected queue.
+Add the trace to [scenario tests](tests/MissionControl.Domain.Tests/CheckoutIncidentTests.cs)
+and check conservation after every step. Keep stable node IDs across frames.
+Exercise allocation changes in the [routing tests](tests/MissionControl.Domain.Tests/CheckoutNetworkTests.cs).
+
+Assign a new version to changes that alter an existing replay. Keep the old examples
+reproducible. If several queues can grow together, define how to diagnose
+that case before adding the site. The current rule expects exactly one
+constrained tier at handover. Update the [API examples](docs/api.md#incident-02),
+client validation, translated labels and [browser tests](web/tests/e2e/incident.spec.ts)
+together. Verify the second site can be solved from its readings without
+relying on a site name or color.
