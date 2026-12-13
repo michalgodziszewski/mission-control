@@ -10,6 +10,7 @@ capacity to assign for the next two seconds. The clock advances only on a decisi
 2. Open **Field guide** in the game to review the objective and units.
 3. [Predict both outcomes](player-handbook.md). Pick one action, select **Try again**
    and test your other option. Which choice empties the queue by second four?
+4. [Account for every request](simulation.md) after you play.
 
 ## Build
 
