@@ -6,7 +6,10 @@ public static class LocalHost
 {
     public static WebApplication Build(int port = 5186)
     {
-        var builder = WebApplication.CreateBuilder();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            WebRootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot")
+        });
         builder.WebHost.PreferHostingUrls(false);
         builder.WebHost.ConfigureKestrel(options =>
         {
@@ -16,6 +19,8 @@ public static class LocalHost
         });
 
         var app = builder.Build();
+        app.UseDefaultFiles();
+        app.UseStaticFiles();
         app.MapGet("/api/recovery", GetRecovery);
         return app;
     }

@@ -18,6 +18,31 @@ value containing elapsed seconds, requests still waiting and completions in the 
 second. The library has no package dependencies, wall clock, background loop or
 external I/O. Tests exercise it directly.
 
+## Local recovery screen
+
+With Node 24 and the .NET 10 SDK installed, run the following from the repository root.
+
+```sh
+npm ci --prefix web
+npm test --prefix web
+npm run build --prefix web
+dotnet restore MissionControl.slnx --locked-mode
+dotnet run --project src/MissionControl.Host --no-restore
+```
+
+Open [Checkout overload](http://127.0.0.1:5186/). The host build copies the compiled
+Vue app from `web/dist` into its output directory. Rebuild the client before restarting
+the host after UI edits. The same origin serves both the app and recovery API.
+
+Choose 100 requests per second, inspect the queue, then select **Try again** and
+choose 140. Each run starts with the same two seconds of overload. The TypeScript
+client validates samples with Zod. Vue draws the chart and updates the illustration
+from those samples. Only one request can run at a time. If the connection fails,
+**Retry request** repeats the last choice.
+
+The chart includes a table for screen readers. Reduced motion disables animation.
+Fonts and icons ship locally. The service listens only on this computer.
+
 ## Local recovery API
 
 From the repository root, run these commands with the .NET 10 SDK.
@@ -84,7 +109,7 @@ work and do not imply extra projects in the current solution.
 | Staffing | Coverage and assignments | Report who can handle a task on the current shift. |
 | Application host | Command order and pacing | Supply step inputs and publish read-only results. |
 | Storage adapter | Snapshot encoding and migration | Restore a copy without exposing storage details to the simulation. |
-| Client | Controls, charts and visual effects | Send player choices and render snapshots at its own frame rate. |
+| Client | Interactive service map | Render topology and traffic from snapshots. |
 
 For example, increasing capacity changes how much work the next step can complete.
 The simulation retains waiting work. The map can skip animation frames without dropping
@@ -96,5 +121,5 @@ rendering enabled and disabled using identical inputs.
 A browser-only engine would simplify launch and static hosting. A C# engine lets us
 run the same simulation from tests, batch experiments and the local ASP.NET Core host.
 A local host adds a process to start and a client contract to maintain. Keep those
-costs outside the library. Vue 3 and TypeScript are planned for the controls and
-Three.js for the map. Live updates, persistence technology and deployment remain open.
+costs outside the library. Vue 3 and TypeScript power the controls.
+Three.js remains a candidate for the future map. Live updates, persistence technology and deployment remain open.
