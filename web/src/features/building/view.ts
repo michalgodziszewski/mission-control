@@ -14,7 +14,8 @@ export function createView(canvas: HTMLCanvasElement, signs: Signs) {
   const world = architecture(signs);
   const camera = new PerspectiveCamera(65, 1, 0.04, 150);
   let current = views[0]!;
-  function draw(view: View) {
+  function draw(view: View, angle?: number) {
+    if (angle !== undefined) world.doors.get("entry")!.rotation.y = angle;
     current = view;
     camera.position.set(view.x, view.level * storey + eyeHeight, view.z);
     camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");

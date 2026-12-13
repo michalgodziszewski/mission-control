@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onBeforeUnmount, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
+import { useWalk } from "./useWalk";
 import { createView, views } from "./view";
 defineEmits<{ exit: [] }>();
 const { t } = useI18n();
@@ -9,9 +10,19 @@ const exit = useTemplateRef<HTMLButtonElement>("leave");
 const selected = ref(0);
 const failed = ref(false);
 let scene: ReturnType<typeof createView> | undefined;
+const {
+  paused,
+  prompt,
+  pause,
+  resume,
+  teleport,
+  interact,
+  start,
+  sensitivity,
+} = useWalk((pose, angle) => scene?.draw(pose, angle));
 function preview(index: number) {
   selected.value = index;
-  scene?.draw(views[index]!);
+  teleport(index);
 }
 onMounted(() => {
   void nextTick(() => exit.value?.focus());
@@ -33,28 +44,58 @@ onBeforeUnmount(() => scene?.dispose());
 </script>
 <template>
   <main class="tour">
-    <canvas ref="viewport" :aria-label="t('office.title')" />
+    <canvas
+      ref="viewport"
+      :aria-label="t('office.title')"
+      @pointerdown="start"
+    />
     <header>
-      <strong>{{ t("office.title") }}</strong><button
-        ref="leave"
-        type="button"
-        @click="$emit('exit')"
-      >
+      <strong>{{ t("office.title") }}</strong>
+      <button v-if="!failed && !paused" type="button" @click="pause">
+        {{ t("office.pause") }}
+      </button>
+      <button ref="leave" type="button" @click="$emit('exit')">
         {{ t("office.close") }}
       </button>
     </header>
     <p v-if="failed" role="alert">{{ t("office.fail") }}</p>
-    <nav v-else :aria-label="t('office.views')">
-      <button
-        v-for="(_, i) in views"
-        :key="i"
-        type="button"
-        :aria-pressed="selected === i"
-        @click="preview(i)"
-      >
-        {{ t("office.labels[" + i + "]") }}
-      </button>
-    </nav>
+    <section v-else-if="paused">
+      <label for="tour-speed"
+        >{{ t("office.speed")
+        }}<input
+          id="tour-speed"
+          v-model.number="sensitivity"
+          type="range"
+          min="1"
+          max="9"
+      /></label>
+      <button type="button" @click="resume">{{ t("office.resume") }}</button>
+    </section>
+    <template v-else>
+      <span class="reticle" aria-hidden="true"></span>
+      <div class="hint">
+        <button
+          v-if="prompt"
+          type="button"
+          :disabled="prompt === 'locked'"
+          @click="interact"
+        >
+          {{ t("office." + prompt) }}
+        </button>
+        <small v-else>{{ t("office.hint") }}</small>
+      </div>
+      <nav :aria-label="t('office.views')">
+        <button
+          v-for="(_, i) in views"
+          :key="i"
+          type="button"
+          :aria-pressed="selected === i"
+          @click="preview(i)"
+        >
+          {{ t("office.labels[" + i + "]") }}
+        </button>
+      </nav></template
+    >
   </main>
 </template>
 <style scoped>
@@ -69,6 +110,8 @@ canvas {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
+  cursor: grab;
 }
 
 header,
@@ -87,7 +130,7 @@ p {
 
 header {
   inset: 16px 16px auto;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding-left: 18px;
 }
 
@@ -115,5 +158,64 @@ button:hover,
 button[aria-pressed="true"] {
   background: var(--mint);
   color: #07121d;
+}
+
+strong {
+  margin-right: auto;
+}
+
+section,
+.hint,
+.reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: #07121df2;
+  border-radius: 12px;
+  padding: 12px;
+  max-width: 96%;
+  width: max-content;
+}
+
+.reticle {
+  pointer-events: none;
+  border: 1px solid #142333;
+  background: white;
+  padding: 3px;
+}
+
+.hint {
+  top: 68%;
+  text-align: center;
+  white-space: pre-wrap;
+}
+
+section,
+label {
+  display: grid;
+  gap: 14px;
+  text-align: center;
+}
+
+input {
+  height: 44px;
+  accent-color: var(--mint);
+}
+
+@media (width < 550px) {
+  .hint {
+    top: 61%;
+    font-size: 13px;
+  }
+
+  header {
+    inset: 8px 8px auto;
+    padding-left: 9px;
+  }
+
+  button {
+    padding: 0 9px;
+  }
 }
 </style>

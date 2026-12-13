@@ -61,3 +61,53 @@ test("keeps an exit when graphics setup fails", async () => {
     screen.getByRole("button", { name: "Exit tour" }),
   );
 });
+
+test("walk, interact, pause on focus loss and release held movement", async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    fillText: vi.fn(),
+    fillRect: vi.fn(),
+  } as unknown as CanvasRenderingContext2D);
+  let draw: FrameRequestCallback = () => {};
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((fn) => {
+    draw = fn;
+    return 1;
+  });
+  vi.spyOn(performance, "now").mockReturnValue(0);
+  render(BuildingTour, { global: { plugins: [await loadI18n()] } });
+  const key = (code: string) => fireEvent.keyDown(window, { code });
+  await key("KeyW");
+  for (let time = 500; time <= 5500; time += 500) draw(time);
+  await fireEvent.keyUp(window, { code: "KeyW" });
+  await key("KeyE");
+  draw(6000);
+  expect(screen.getByRole("button", { name: "E · Close door" })).toBeTruthy();
+  await key("KeyW");
+  draw(6500);
+  await fireEvent.blur(window);
+  await key("KeyW");
+  await fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+  const count = gpu.render.mock.calls.length;
+  draw(7000);
+  expect(gpu.render).toHaveBeenCalledTimes(count);
+  await key("Escape");
+  expect(screen.getByRole("slider")).toBeTruthy();
+  await fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+  const canvas = document.querySelector("canvas")!;
+  await fireEvent.pointerDown(canvas, {
+    pointerId: 1,
+    clientX: 40,
+    clientY: 20,
+  });
+  await fireEvent.pointerMove(window, {
+    pointerId: 1,
+    clientX: 50,
+    clientY: 30,
+  });
+  await fireEvent.pointerUp(window);
+  await fireEvent.pointerMove(window, {
+    pointerId: 1,
+    clientX: 150,
+    clientY: 30,
+  });
+  expect(gpu.render).toHaveBeenCalledTimes(count + 1);
+});

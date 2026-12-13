@@ -2,7 +2,7 @@ export type Point = { x: number; z: number };
 export type Block = Point & {
   width: number;
   depth: number;
-  kind: "wall" | "glass" | "desk" | "rack" | "planter" | "seat";
+  kind: "wall" | "glass" | "desk" | "rack" | "planter" | "seat" | "lamp";
 };
 type Stop = Point & { id: string };
 export type Door = Stop & {
@@ -76,6 +76,8 @@ function buildFloor(level: number): Floor {
   if (level === 0) {
     stops.push({ id: "arrival", ...arrival }, { id: "reception", x: -3, z: 3 });
     box("desk", -3, 1, 5, 1.15);
+    for (const x of [-3, 3])
+      for (const z of [11, 15, 19, 23]) box("lamp", x, z, 0.18, 0.18);
     for (const x of [-6, 6]) box("planter", x, 12, 4, 1.4);
     for (const z of [2, 6]) box("seat", 6, z, 3, 1);
   } else if (level === 1) {

@@ -169,6 +169,13 @@
     "stairs": "STAIRS",
     "entry": "ENTER",
     "fail": "3D unavailable. Return to the incidents or enable WebGL 2.",
-    "views": "Preview locations"
+    "views": "Preview locations",
+    "pause": "Pause",
+    "resume": "Resume",
+    "speed": "Look sensitivity",
+    "openDoor": "E · Open door",
+    "closeDoor": "E · Close door",
+    "locked": "Staff access only",
+    "hint": "WASD · Walk     /     Drag or arrows · Look     /     Esc · Pause"
   }
 }

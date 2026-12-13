@@ -113,10 +113,6 @@ export function architecture(signs: Signs) {
       );
   for (const side of [-1, 1]) {
     box(side * 2, 0.01, 18, 0.055, 0.02, 18, teal, lit);
-    for (const z of [11, 15, 19, 23]) {
-      box(side * 3, 0.37, z, 0.17, 0.74, 0.17, frame);
-      box(side * 3, 0.7, z, 0.18, 0.1, 0.18, gold, lit);
-    }
   }
   for (const floor of building) {
     base = floor.elevation;
@@ -234,6 +230,10 @@ export function architecture(signs: Signs) {
               0.46,
               j % 2 ? 0x2d836c : 0x458459,
             );
+          break;
+        case "lamp":
+          box(x, 0.37, z, w, 0.74, d, frame);
+          box(x, 0.7, z, w + 0.01, 0.1, d + 0.01, gold, lit);
           break;
         case "seat":
           box(x, 0.34, z, w, 0.5, d, 0x198781);
