@@ -3,6 +3,8 @@
 A fictional checkout service receives 100 requests per second and can handle only
 60. Two seconds in, 80 requests are waiting. Can you clear the queue by second four?
 
+**Start here** · [Player path](docs/README.md#play) · [Contributor path](docs/README.md#build)
+
 ## Install once
 
 Install the .NET 10 SDK and Node.js 24.12 or later in the 24.x line with npm.
@@ -27,10 +29,10 @@ The command checks TypeScript, builds the Vue client and starts the .NET host
 without restoring packages. The screen, fonts and API share one loopback address.
 If the port is occupied, stop the previous instance before starting another.
 
-1. Choose **Match demand** (100 req/s). Watch the queue hold at 80.
-2. Select **Try again** to return to the same two seconds of overload.
-3. Choose **Add capacity** (140 req/s). The extra 40 slots each second drain
-   the queue from 80 to 40 to zero. Compare the chart with the queue history.
+Look for **Checkout overload** and a queue depth of **80** at the end of
+second two. Before choosing **Match demand** or **Add capacity**, predict
+the queue depth two seconds later. Use **Try again** to compare both decisions
+from the same starting point.
 
 Press Ctrl+C in the terminal running the host to stop it.
 
